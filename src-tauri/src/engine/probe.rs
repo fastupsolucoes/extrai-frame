@@ -188,4 +188,47 @@ mod tests {
         assert_eq!(meta.duration_seconds, 42.5);
         assert_eq!(meta.file_size_bytes, 1_234_567);
     }
+
+    #[test]
+    fn probes_real_generated_video_when_ffmpeg_and_ffprobe_are_available() {
+        let config = MediaToolsConfig::default();
+        let tools = crate::engine::ffmpeg::check_media_tools(&config);
+        if !tools.ffmpeg.available || !tools.ffprobe.available {
+            return;
+        }
+
+        let ffmpeg_path = tools.ffmpeg.path.expect("ffmpeg path");
+        let temp_video = std::env::temp_dir().join("extraiframe_stage1_integration_test.mp4");
+
+        let status = create_secure_command(std::path::Path::new(&ffmpeg_path))
+            .args([
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc=duration=2:size=640x360:rate=30",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+            ])
+            .arg(&temp_video)
+            .status()
+            .expect("spawn ffmpeg to generate synthetic test video");
+
+        assert!(status.success(), "ffmpeg failed to generate test video");
+
+        let probed = probe_video(temp_video.to_str().expect("utf8 temp video path"), &config)
+            .expect("probe generated mp4 video");
+
+        let _ = fs::remove_file(&temp_video);
+
+        assert_eq!(probed.file_name, "extraiframe_stage1_integration_test.mp4");
+        assert_eq!(probed.width, 640);
+        assert_eq!(probed.height, 360);
+        assert!((probed.fps - 30.0).abs() < 0.1);
+        assert_eq!(probed.codec, "h264");
+        assert!(probed.duration_seconds >= 1.8);
+        assert!(probed.file_size_bytes > 0);
+    }
 }

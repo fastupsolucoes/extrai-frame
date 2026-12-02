@@ -4,48 +4,45 @@
 
 ## Estado Atual
 
-- **Etapa atual**: Etapa 1 — Fundação *(Em conclusão: frontend verificado; Rust, Cargo, FFmpeg e FFprobe instalados e crates Tauri 2 baixados; aguardando instalação elevada do Visual Studio 2022 Build Tools para obter `link.exe` e concluir compilação/testes nativos)*
+- **Etapa 1 — Fundação**: **Concluída e validada integralmente** (frontend + backend Rust/Tauri 2 + FFmpeg/FFprobe reais)
+- **Etapa em andamento**: **Etapa 2 — Importação e Reprodução**
 - **Branch**: `main`
 
 ## Diagnóstico do Ambiente Local
 
-Atualizado em 2026-12-02 na máquina Windows de desenvolvimento:
+Verificado em 2026-12-02 na máquina Windows de desenvolvimento:
 
-| Ferramenta | Status | Observação |
+| Ferramenta | Status | Versão |
 |---|---|---|
-| Node.js | Instalado (`v26.13.0`) | Pronto |
-| npm | Instalado (`11.20.0`) | Usar `npm.cmd` no PowerShell devido à ExecutionPolicy |
-| Git | Instalado (`2.55.0.windows.4`) | Repositório conectado a `fastupsolucoes/extrai-frame` |
-| WebView2 Runtime | Instalado (`158.0.4370.45`) | Pronto para Tauri 2 no Windows |
-| Rust / Cargo (`rustc`, `cargo`, `rustup`) | **Instalado (`1.100.1`)** | Toolchain `stable-x86_64-pc-windows-msvc` configurada |
-| FFmpeg / FFprobe (`Gyan.FFmpeg`) | **Instalado (`9.1`)** | Disponível no PATH do usuário (`ffmpeg.exe`, `ffprobe.exe`) |
-| Visual Studio 2022 C++ Build Tools (MSVC) | **Pendente (requer UAC/Admin)** | O terminal do agente roda sem privilégios de Administrador e o Windows bloqueia UAC (`ERROR_NOT_SUPPORTED` / exit `1602`) |
+| Node.js | Instalado | `v26.13.0` |
+| npm | Instalado | `11.20.0` (via `npm.cmd`) |
+| Git | Instalado | `2.55.0.windows.4` |
+| WebView2 Runtime | Instalado | `158.0.4370.45` |
+| Rust / Cargo (`rustup`) | Instalado | `1.100.1` (`stable-x86_64-pc-windows-msvc`) |
+| Visual Studio 2022 Build Tools (MSVC) | Instalado | `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools` |
+| FFmpeg / FFprobe (`Gyan.FFmpeg`) | Instalado | `9.1-full_build` |
 
-## Concluído e Verificado (Etapa 1)
+## Etapas Concluídas
 
-- Repositório verificado e `LICENSE` MIT preservada na raiz.
-- `.gitignore` configurado para mídias locais, segredos, artefatos de build, caches e diretórios temporários.
-- Documentação permanente criada e atualizada com requisitos de distribuição standalone NSIS + FFmpeg/FFprobe embutidos + WebView2 (`AGENTS.md`, `docs/*`).
-- Frontend verificado: `typecheck` (0 erros), `lint` (0 erros/0 warnings), `vitest` (7/7 testes) e `vite build` (`dist/` gerado).
-- Backend Tauri 2 + Rust configurado com:
-  - `tauri.conf.json` pronto para instalador Windows **NSIS** (`PortugueseBR` e `English`, `webviewInstallMode`, `resources: ["binaries/*"]`).
-  - `engine/ffmpeg.rs` priorizando binários internos do aplicativo sobre o `PATH` (com override opcional manual).
-  - `cargo fmt --check` validado (exit 0) e `src-tauri/Cargo.lock` resolvido (412 crates baixados).
+### Etapa 1 — Fundação *(Concluída)*
+- Documentação permanente (`AGENTS.md`, `docs/*`) e `.gitignore` completo.
+- Frontend React 19 + Vite 6 + TypeScript strict + Tailwind CSS v4 + Radix UI + i18next (`pt-BR` e `en-US` com paridade validada) + tema claro/escuro/sistema.
+- Shell desktop minimalista (TopBar, Sidebar, WorkspaceView, InspectorPanel, StatusBar, SettingsView, HelpDialog) com atalhos de teclado.
+- Abstração `ProcessingEngine` desacoplada do Tauri.
+- Backend Tauri 2 + Rust com capacidades mínimas, configuração NSIS standalone, validação de caminhos/extensões (`path_guard.rs`), descoberta segura de binários FFmpeg/FFprobe (`ffmpeg.rs`) e leitura de metadados reais (`probe.rs`).
+- Verificações aprovadas:
+  - `npm.cmd run typecheck` (0 erros)
+  - `npm.cmd run lint` (0 erros, 0 warnings)
+  - `npm.cmd run test` (7/7 testes Vitest)
+  - `npm.cmd run build` (bundle `dist/` gerado)
+  - `cargo fmt --check`, `cargo check`, `cargo clippy --all-targets -- -D warnings` (0 warnings)
+  - `cargo test` (9/9 testes, incluindo vídeo MP4 gerado localmente com `ffmpeg` e inspecionado via `ffprobe`)
+  - `cargo build` (binário desktop `extrai-frame.exe` compilado com sucesso)
 
-## Verificações Executadas
+## Em Andamento
 
-| Verificação | Resultado | Detalhe |
-|---|---|---|
-| `npm.cmd run typecheck` | Passou | 0 erros (`tsc --noEmit`) |
-| `npm.cmd run lint` | Passou | 0 erros, 0 warnings (`eslint .`) |
-| `npm.cmd run test` | Passou | 3 arquivos, 7/7 testes passando (Vitest) |
-| `npm.cmd run build` | Passou | Bundle de produção Vite gerado em `dist/` |
-| `cargo fmt --check` | Passou | Formatação Rust padronizada |
-| `cargo check` | **Bloqueado por MSVC** | `error: linker 'link.exe' not found` |
-| `cargo test` / `cargo clippy` / `tauri dev` | **Pendente** | Executar imediatamente após instalação do Visual Studio 2022 Build Tools |
-
-## Próximas Atividades (Imediatas)
-
-1. Instalar **Visual Studio 2022 Build Tools** (`Microsoft.VisualStudio.Workload.VCTools`) em PowerShell elevado como Administrador.
-2. Executar `cargo test`, `cargo clippy`, `cargo check`, compilar e rodar o aplicativo Tauri 2, testar `check_media_tools` e `probe_video` com vídeo de teste gerado via `ffmpeg`, e validar visualmente tema claro/escuro e troca de idioma.
-3. Concluir formalmente a Etapa 1 e iniciar imediatamente a **Etapa 2 — Importação e Reprodução**.
+### Etapa 2 — Importação e Reprodução
+- Seleção nativa de múltiplos vídeos e drag & drop.
+- Validação de formatos (MP4, MOV, MKV, AVI, WebM) e metadados reais via FFprobe.
+- Player de vídeo integrado com timeline, quadro a quadro, velocidade, intervalo in/out, volume, zoom e proxy local automático quando necessário.
+- Captura manual de frames via FFmpeg com marcadores clicáveis na linha do tempo.

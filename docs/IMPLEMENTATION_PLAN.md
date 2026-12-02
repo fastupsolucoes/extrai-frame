@@ -2,16 +2,16 @@
 
 O desenvolvimento segue 9 etapas incrementais. Cada etapa deve deixar o aplicativo em estado compilável, testado e documentado antes de avançar.
 
-## Etapa 1 — Fundação *(Frontend concluído e verificado; validação nativa Rust/Tauri pendente de toolchain)*
+## Etapa 1 — Fundação *(Concluída e validada)*
 - [x] Verificação do ambiente e inventário de ferramentas
 - [x] Criação do `.gitignore` e documentação permanente (`AGENTS.md`, `docs/*`)
 - [x] Configuração do frontend (React 19, Vite, TypeScript strict, Tailwind CSS, Vitest, ESLint)
-- [x] Configuração do backend Tauri 2 + Rust com capacidades mínimas *(código criado; compilação pendente de Rust + MSVC)*
+- [x] Configuração do backend Tauri 2 + Rust com capacidades mínimas e empacotamento NSIS standalone
 - [x] Identidade visual minimalista (tema claro e escuro com persistência local)
 - [x] Internacionalização completa com `i18next` (`pt-BR` padrão e `en-US`, sem textos hardcoded)
 - [x] Shell desktop com barra superior, menu lateral, área principal, inspector e barra inferior
-- [x] Abstração `ProcessingEngine` + integração de detecção e probe inicial com FFmpeg e FFprobe no Rust *(teste nativo pendente de Rust + FFmpeg)*
-- [ ] Validação nativa (`cargo test`, `cargo check`, `tauri dev`) após instalação de Rust, MSVC Build Tools e FFmpeg
+- [x] Abstração `ProcessingEngine` + integração real de detecção e probe com FFmpeg e FFprobe no Rust
+- [x] Validação nativa completa (`cargo fmt`, `cargo check`, `cargo clippy`, `cargo test` com vídeo real gerado via FFmpeg, `cargo build`)
 
 ## Etapa 2 — Importação e Reprodução
 - Seleção de arquivos locais via diálogo nativo e drag & drop (múltiplos vídeos)
