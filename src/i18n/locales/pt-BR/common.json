@@ -1,0 +1,177 @@
+{
+  "app": {
+    "name": "ExtraiFrame",
+    "slogan": "Transforme vídeos em contexto para IA",
+    "offlineBadge": "100% local",
+    "versionLabel": "v{{version}}"
+  },
+  "topbar": {
+    "importVideo": "Importar vídeo",
+    "recordScreen": "Gravar tela",
+    "settings": "Configurações",
+    "help": "Ajuda",
+    "toggleSidebar": "Alternar menu lateral (Ctrl+B)",
+    "toggleInspector": "Alternar painel de parâmetros (Ctrl+I)",
+    "switchTheme": "Alternar tema (Ctrl+Shift+T)",
+    "languageQuickSwitch": "Idioma da interface"
+  },
+  "nav": {
+    "sectionWorkflow": "Fluxo principal",
+    "sectionSystem": "Sistema",
+    "videos": "Vídeos",
+    "extract": "Extrair frames",
+    "gallery": "Galeria",
+    "aiContext": "Contexto para IA",
+    "mosaics": "Mosaicos",
+    "exports": "Exportações",
+    "settings": "Configurações"
+  },
+  "inspector": {
+    "title": "Parâmetros de extração",
+    "methodLabel": "Método de extração",
+    "profileLabel": "Perfil",
+    "sensitivityLabel": "Sensibilidade visual",
+    "minIntervalLabel": "Intervalo mínimo (s)",
+    "maxFramesLabel": "Máximo de frames",
+    "removeDuplicates": "Remover frames duplicados",
+    "preserveManual": "Preservar capturas manuais",
+    "actionExtract": "Extrair frames",
+    "noVideoHint": "Importe um vídeo para habilitar o processamento.",
+    "methods": {
+      "smart": "Inteligente para IA (recomendado)",
+      "interval": "Por intervalo",
+      "count": "Por quantidade",
+      "range": "Por trecho",
+      "manual": "Manual",
+      "full": "Extração completa"
+    },
+    "profiles": {
+      "ui": "Interfaces e sistemas",
+      "bugs": "Identificação de bugs",
+      "tutorials": "Tutoriais",
+      "general": "Vídeos gerais",
+      "compact": "Contexto compacto para IA",
+      "detailed": "Contexto detalhado para IA",
+      "custom": "Personalizado"
+    }
+  },
+  "workspace": {
+    "videos": {
+      "title": "Vídeos da sessão",
+      "subtitle": "Importe gravações locais (MP4, MOV, MKV, AVI, WebM) para inspeção com FFprobe e extração de frames.",
+      "emptyTitle": "Nenhum vídeo importado",
+      "emptyDescription": "Os arquivos originais nunca são modificados e todo o processamento ocorre localmente no seu computador.",
+      "stageNotice": "A importação interativa, validação de arquivos e player integrado serão habilitados na Etapa 2.",
+      "supportedFormats": "Formatos suportados",
+      "openSettingsCta": "Verificar FFmpeg e FFprobe"
+    },
+    "extract": {
+      "title": "Motor de extração",
+      "subtitle": "Selecione um vídeo e configure o método ou perfil no painel à direita.",
+      "stageNotice": "Os motores de extração (completa, intervalo, quantidade, trecho e inteligente para IA) serão habilitados nas Etapas 3 e 4."
+    },
+    "gallery": {
+      "title": "Galeria de frames",
+      "subtitle": "Revise, compare, descarte redundâncias e adicione descrições cronológicas aos frames extraídos.",
+      "stageNotice": "A galeria virtualizada com comparação lado a lado e anotações será habilitada na Etapa 5."
+    },
+    "aiContext": {
+      "title": "Contexto para IA",
+      "subtitle": "Organize objetivo, instruções, ordem cronológica, timestamps e frames selecionados em pacotes prontos para qualquer IA.",
+      "stageNotice": "O gerador de contexto (Markdown, JSON, modelos editáveis e pacote ZIP) será habilitado na Etapa 6."
+    },
+    "mosaics": {
+      "title": "Mosaicos (Contact Sheets)",
+      "subtitle": "Combine múltiplas etapas de um vídeo em poucos arquivos de imagem preservando a legibilidade da interface.",
+      "stageNotice": "A geração configurável de mosaicos será habilitada na Etapa 7."
+    },
+    "exports": {
+      "title": "Exportações convencionais",
+      "subtitle": "Exporte frames individuais ou em lote nos formatos JPG, PNG, WebP, ZIP e PDF.",
+      "stageNotice": "As exportações avançadas em lote serão habilitadas na Etapa 7."
+    },
+    "workflow": {
+      "heading": "Fluxo de trabalho",
+      "step1": "1. Importar vídeo local ou gravar a tela",
+      "step2": "2. Analisar metadados técnicos via FFprobe",
+      "step3": "3. Extrair frames (Inteligente para IA ou manual)",
+      "step4": "4. Revisar e anotar frames relevantes na galeria",
+      "step5": "5. Gerar e exportar o pacote de Contexto para IA"
+    }
+  },
+  "settings": {
+    "title": "Configurações",
+    "subtitle": "Preferências locais de interface, idiomas, aparência e binários FFmpeg/FFprobe.",
+    "appearance": {
+      "title": "Aparência",
+      "themeLabel": "Tema",
+      "light": "Claro",
+      "dark": "Escuro",
+      "system": "Sistema"
+    },
+    "language": {
+      "title": "Idiomas",
+      "uiLabel": "Idioma da interface",
+      "uiHint": "A alteração é aplicada imediatamente sem reiniciar o aplicativo.",
+      "exportLabel": "Idioma padrão do contexto exportado",
+      "exportHint": "Permite gerar contexto para IA em outro idioma independentemente da interface.",
+      "ptBR": "Português (Brasil)",
+      "enUS": "English (United States)"
+    },
+    "mediaTools": {
+      "title": "Motor de mídia (FFmpeg e FFprobe)",
+      "description": "O ExtraiFrame usa FFmpeg e FFprobe locais para inspecionar vídeos e extrair frames de forma 100% offline.",
+      "recheck": "Verificar novamente",
+      "checking": "Verificando...",
+      "savePaths": "Salvar caminhos",
+      "clearPaths": "Limpar",
+      "ffmpegPathLabel": "Caminho personalizado do FFmpeg (opcional)",
+      "ffprobePathLabel": "Caminho personalizado do FFprobe (opcional)",
+      "pathPlaceholder": "Deixe vazio para detectar automaticamente (bundled ou PATH)",
+      "statusReady": "Disponível",
+      "statusMissing": "Não encontrado",
+      "statusUnavailableRuntime": "Modo navegador",
+      "sourceLabel": "Origem",
+      "versionLabel": "Versão",
+      "resolvedPathLabel": "Executável",
+      "sources": {
+        "custom": "Configurado manualmente",
+        "bundled": "Empacotado no aplicativo",
+        "path": "PATH do sistema",
+        "none": "Indisponível"
+      },
+      "browserRuntimeNotice": "Você está visualizando a interface no navegador. Execute via Tauri desktop para detectar e executar FFmpeg/FFprobe localmente."
+    },
+    "privacy": {
+      "title": "Privacidade e segurança",
+      "description": "Processamento 100% local e offline. Sem contas, sem telemetria e sem envio de arquivos para servidores."
+    }
+  },
+  "statusbar": {
+    "runtimeDesktop": "Desktop local",
+    "runtimeBrowser": "Pré-visualização web",
+    "toolsChecking": "Verificando FFmpeg/FFprobe...",
+    "toolsReady": "FFmpeg e FFprobe prontos",
+    "toolsMissing": "FFmpeg/FFprobe ausentes",
+    "toolsBrowserOnly": "Motor nativo inativo (navegador)",
+    "videosCount": "{{count}} vídeos",
+    "framesCount": "{{count}} frames",
+    "exportLang": "Contexto: {{lang}}"
+  },
+  "help": {
+    "title": "Ajuda e atalhos",
+    "description": "Referência rápida de operação do ExtraiFrame.",
+    "shortcutsTitle": "Atalhos de teclado",
+    "shortcutSidebar": "Alternar menu lateral",
+    "shortcutInspector": "Alternar painel de parâmetros",
+    "shortcutSettings": "Abrir configurações",
+    "shortcutTheme": "Alternar tema claro/escuro",
+    "aboutTitle": "Sobre o ExtraiFrame",
+    "aboutBody": "Software desktop gratuito e open-source sob licença MIT para transformar vídeos em contexto visual organizado para inteligência artificial. Processamento 100% local e offline.",
+    "close": "Fechar"
+  },
+  "errors": {
+    "mediaCheckFailed": "Não foi possível verificar FFmpeg e FFprobe.",
+    "featureNotAvailableYet": "Recurso planejado para uma etapa posterior do roadmap."
+  }
+}

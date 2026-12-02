@@ -1,0 +1,177 @@
+{
+  "app": {
+    "name": "ExtraiFrame",
+    "slogan": "Turn videos into AI-ready visual context",
+    "offlineBadge": "100% local",
+    "versionLabel": "v{{version}}"
+  },
+  "topbar": {
+    "importVideo": "Import video",
+    "recordScreen": "Record screen",
+    "settings": "Settings",
+    "help": "Help",
+    "toggleSidebar": "Toggle sidebar (Ctrl+B)",
+    "toggleInspector": "Toggle parameters panel (Ctrl+I)",
+    "switchTheme": "Switch theme (Ctrl+Shift+T)",
+    "languageQuickSwitch": "Interface language"
+  },
+  "nav": {
+    "sectionWorkflow": "Main workflow",
+    "sectionSystem": "System",
+    "videos": "Videos",
+    "extract": "Extract frames",
+    "gallery": "Gallery",
+    "aiContext": "AI Context",
+    "mosaics": "Mosaics",
+    "exports": "Exports",
+    "settings": "Settings"
+  },
+  "inspector": {
+    "title": "Extraction parameters",
+    "methodLabel": "Extraction method",
+    "profileLabel": "Profile",
+    "sensitivityLabel": "Visual sensitivity",
+    "minIntervalLabel": "Minimum interval (s)",
+    "maxFramesLabel": "Max frames",
+    "removeDuplicates": "Remove duplicate frames",
+    "preserveManual": "Preserve manual captures",
+    "actionExtract": "Extract frames",
+    "noVideoHint": "Import a video to enable processing.",
+    "methods": {
+      "smart": "Smart for AI (recommended)",
+      "interval": "By interval",
+      "count": "By count",
+      "range": "By range",
+      "manual": "Manual",
+      "full": "Full extraction"
+    },
+    "profiles": {
+      "ui": "Interfaces & systems",
+      "bugs": "Bug reporting",
+      "tutorials": "Tutorials",
+      "general": "General videos",
+      "compact": "Compact AI context",
+      "detailed": "Detailed AI context",
+      "custom": "Custom"
+    }
+  },
+  "workspace": {
+    "videos": {
+      "title": "Session videos",
+      "subtitle": "Import local recordings (MP4, MOV, MKV, AVI, WebM) for FFprobe inspection and frame extraction.",
+      "emptyTitle": "No videos imported",
+      "emptyDescription": "Original files are never modified and all processing runs locally on your machine.",
+      "stageNotice": "Interactive import, file validation, and the integrated player will be enabled in Stage 2.",
+      "supportedFormats": "Supported formats",
+      "openSettingsCta": "Check FFmpeg and FFprobe"
+    },
+    "extract": {
+      "title": "Extraction engine",
+      "subtitle": "Select a video and configure the method or profile in the right-hand panel.",
+      "stageNotice": "Extraction engines (full, interval, count, range, and Smart for AI) will be enabled in Stages 3 and 4."
+    },
+    "gallery": {
+      "title": "Frame gallery",
+      "subtitle": "Review, compare, discard redundant images, and add chronological descriptions to extracted frames.",
+      "stageNotice": "The virtualized gallery with side-by-side comparison and annotations will be enabled in Stage 5."
+    },
+    "aiContext": {
+      "title": "AI Context",
+      "subtitle": "Organize goals, instructions, chronological sequence, timestamps, and selected frames into packages ready for any AI tool.",
+      "stageNotice": "The context generator (Markdown, JSON, editable templates, and ZIP packages) will be enabled in Stage 6."
+    },
+    "mosaics": {
+      "title": "Mosaics (Contact Sheets)",
+      "subtitle": "Combine multiple video steps into fewer image files while keeping UI text readable.",
+      "stageNotice": "Configurable mosaic generation will be enabled in Stage 7."
+    },
+    "exports": {
+      "title": "Standard exports",
+      "subtitle": "Export individual or batch frames in JPG, PNG, WebP, ZIP, and PDF formats.",
+      "stageNotice": "Advanced batch exports will be enabled in Stage 7."
+    },
+    "workflow": {
+      "heading": "Workflow",
+      "step1": "1. Import a local video or record your screen",
+      "step2": "2. Inspect technical metadata via FFprobe",
+      "step3": "3. Extract frames (Smart for AI or manual)",
+      "step4": "4. Review and annotate key frames in the gallery",
+      "step5": "5. Build and export the AI Context package"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Local preferences for interface, languages, appearance, and FFmpeg/FFprobe binaries.",
+    "appearance": {
+      "title": "Appearance",
+      "themeLabel": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "language": {
+      "title": "Languages",
+      "uiLabel": "Interface language",
+      "uiHint": "Changes apply immediately without restarting the application.",
+      "exportLabel": "Default exported context language",
+      "exportHint": "Lets you generate AI context in a different language than the UI.",
+      "ptBR": "Português (Brasil)",
+      "enUS": "English (United States)"
+    },
+    "mediaTools": {
+      "title": "Media engine (FFmpeg & FFprobe)",
+      "description": "ExtraiFrame uses local FFmpeg and FFprobe binaries to inspect videos and extract frames 100% offline.",
+      "recheck": "Check again",
+      "checking": "Checking...",
+      "savePaths": "Save paths",
+      "clearPaths": "Clear",
+      "ffmpegPathLabel": "Custom FFmpeg path (optional)",
+      "ffprobePathLabel": "Custom FFprobe path (optional)",
+      "pathPlaceholder": "Leave empty for automatic detection (bundled or PATH)",
+      "statusReady": "Available",
+      "statusMissing": "Not found",
+      "statusUnavailableRuntime": "Browser mode",
+      "sourceLabel": "Source",
+      "versionLabel": "Version",
+      "resolvedPathLabel": "Executable",
+      "sources": {
+        "custom": "Custom path",
+        "bundled": "Bundled with app",
+        "path": "System PATH",
+        "none": "Unavailable"
+      },
+      "browserRuntimeNotice": "You are viewing the UI in a browser. Run via Tauri desktop to detect and execute local FFmpeg/FFprobe."
+    },
+    "privacy": {
+      "title": "Privacy and security",
+      "description": "100% local and offline processing. No accounts, no telemetry, and no file uploads to external servers."
+    }
+  },
+  "statusbar": {
+    "runtimeDesktop": "Local desktop",
+    "runtimeBrowser": "Web preview",
+    "toolsChecking": "Checking FFmpeg/FFprobe...",
+    "toolsReady": "FFmpeg & FFprobe ready",
+    "toolsMissing": "FFmpeg/FFprobe missing",
+    "toolsBrowserOnly": "Native engine inactive (browser)",
+    "videosCount": "{{count}} videos",
+    "framesCount": "{{count}} frames",
+    "exportLang": "Context: {{lang}}"
+  },
+  "help": {
+    "title": "Help and shortcuts",
+    "description": "Quick reference for working with ExtraiFrame.",
+    "shortcutsTitle": "Keyboard shortcuts",
+    "shortcutSidebar": "Toggle sidebar",
+    "shortcutInspector": "Toggle parameters panel",
+    "shortcutSettings": "Open settings",
+    "shortcutTheme": "Toggle light/dark theme",
+    "aboutTitle": "About ExtraiFrame",
+    "aboutBody": "Free and open-source desktop application under the MIT license for turning videos into organized visual context for artificial intelligence. 100% local and offline processing.",
+    "close": "Close"
+  },
+  "errors": {
+    "mediaCheckFailed": "Could not verify FFmpeg and FFprobe.",
+    "featureNotAvailableYet": "Feature planned for a subsequent roadmap stage."
+  }
+}

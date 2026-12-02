@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #ffffff;
+  --foreground: #111111;
+  --surface: #f7f7f7;
+  --surface-elevated: #efefef;
+  --muted: #f2f2f2;
+  --muted-foreground: #595959;
+  --border: #e2e2e2;
+  --border-strong: #c9c9c9;
+  --primary: #141414;
+  --primary-foreground: #fafafa;
+  --secondary: #ededed;
+  --secondary-foreground: #171717;
+  --accent: #e8e8e8;
+  --accent-foreground: #111111;
+  --ring: #262626;
+  --status-ok: #1f6f43;
+  --status-warn: #8a5a00;
+  --status-error: #a61e22;
+}
+
+.dark {
+  --background: #111111;
+  --foreground: #f2f2f2;
+  --surface: #171717;
+  --surface-elevated: #1f1f1f;
+  --muted: #222222;
+  --muted-foreground: #a1a1a1;
+  --border: #2a2a2a;
+  --border-strong: #3d3d3d;
+  --primary: #f2f2f2;
+  --primary-foreground: #111111;
+  --secondary: #242424;
+  --secondary-foreground: #f2f2f2;
+  --accent: #2a2a2a;
+  --accent-foreground: #fafafa;
+  --ring: #d4d4d4;
+  --status-ok: #47b87a;
+  --status-warn: #e0a838;
+  --status-error: #e05a5f;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family:
+      "Segoe UI",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Inter",
+      Roboto,
+      sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family:
+      "Cascadia Mono",
+      "JetBrains Mono",
+      Consolas,
+      "Courier New",
+      monospace;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--border-strong);
+    border: 2px solid transparent;
+    background-clip: content-box;
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--muted-foreground);
+  }
+}
