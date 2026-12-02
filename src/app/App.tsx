@@ -179,7 +179,8 @@ function AppShell({
 
           {inspectorOpen &&
             activeSection !== "settings" &&
-            activeSection !== "gallery" && (
+            activeSection !== "gallery" &&
+            activeSection !== "aiContext" && (
               <InspectorPanel
                 onRequestStartExtraction={handleRequestStartExtraction}
               />

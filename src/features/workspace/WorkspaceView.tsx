@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { NavSection } from "@/components/layout/types";
+import { AiContextWorkspace } from "@/features/ai-context/AiContextWorkspace";
 import { ExtractionWorkspace } from "@/features/extraction/ExtractionWorkspace";
 import { GalleryWorkspace } from "@/features/gallery/GalleryWorkspace";
 import { VideosWorkspace } from "@/features/videos/VideosWorkspace";
@@ -37,6 +38,16 @@ export function WorkspaceView({
       <GalleryWorkspace
         onGoToVideos={() => onSelectSection("videos")}
         onGoToExtract={() => onSelectSection("extract")}
+      />
+    );
+  }
+
+  if (section === "aiContext") {
+    return (
+      <AiContextWorkspace
+        onGoToVideos={() => onSelectSection("videos")}
+        onGoToExtract={() => onSelectSection("extract")}
+        onGoToGallery={() => onSelectSection("gallery")}
       />
     );
   }

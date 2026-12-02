@@ -434,6 +434,110 @@
     "aboutBody": "Software desktop gratuito e open-source sob licença MIT para transformar vídeos em contexto visual organizado para inteligência artificial. Processamento 100% local e offline.",
     "close": "Fechar"
   },
+  "aiContext": {
+    "title": "Contexto para IA",
+    "subtitle": "Organize objetivo, instruções, frames selecionados e gere pacotes prontos para qualquer ferramenta de IA.",
+    "emptyNoVideoTitle": "Nenhum vídeo selecionado",
+    "emptyNoVideoBody": "Importe um vídeo e extraia frames relevantes antes de montar o pacote de contexto para IA.",
+    "emptyNoFramesTitle": "Nenhum frame ativo para montar o contexto",
+    "emptyNoFramesBody": "Extraia frames do vídeo ativo ou restaure frames descartados na galeria para continuar.",
+    "goToVideos": "Ir para Vídeos",
+    "goToExtract": "Ir para Extração",
+    "goToGallery": "Revisar na Galeria",
+    "exportLanguageLabel": "Idioma do contexto exportado",
+    "exportLanguageHint": "Independente do idioma da interface.",
+    "templateLabel": "Modelo de contexto",
+    "applyTemplate": "Aplicar modelo",
+    "templates": {
+      "uiAnalysis": "Análise de interface",
+      "bugReport": "Relatório de bug",
+      "featureReplication": "Replicação de funcionalidade",
+      "designImprovements": "Sugestões de melhoria de design",
+      "uxAnalysis": "Análise de experiência do usuário (UX)",
+      "systemDocs": "Documentação de sistema",
+      "flowAnalysis": "Análise de fluxo",
+      "tutorialCreation": "Criação de tutorial",
+      "custom": "Personalizado"
+    },
+    "fields": {
+      "titleLabel": "Título do contexto",
+      "titlePlaceholder": "Ex.: Erro ao finalizar pagamento no checkout",
+      "objectiveLabel": "Objetivo da análise",
+      "objectivePlaceholder": "Descreva o que a IA deve analisar, explicar ou produzir...",
+      "generalDescriptionLabel": "Descrição geral do vídeo / cenário",
+      "generalDescriptionPlaceholder": "Explique o contexto do sistema, versão, ambiente ou cenário gravado...",
+      "instructionsLabel": "Instruções para a IA",
+      "instructionsPlaceholder": "Indique como a IA deve interpretar os frames e estruturar a resposta...",
+      "additionalInfoLabel": "Informações complementares",
+      "additionalInfoPlaceholder": "Logs relevantes, restrições técnicas, stack ou observações adicionais..."
+    },
+    "framesSection": {
+      "title": "Frames incluídos no contexto",
+      "countSummary": "{{selected}} de {{total}} ativos incluídos",
+      "onlyImportant": "Apenas importantes",
+      "selectAll": "Incluir todos",
+      "resetOrder": "Ordem cronológica",
+      "moveUp": "Mover frame para cima",
+      "moveDown": "Mover frame para baixo",
+      "includeFrame": "Incluir frame no pacote",
+      "descriptionPlaceholder": "Descrição curta deste frame...",
+      "notesPlaceholder": "Observações técnicas...",
+      "importantBadge": "Importante",
+      "cappedNotice": "Limite máximo ativo: serão exportados os primeiros {{max}} frames marcados."
+    },
+    "exportSettings": {
+      "title": "Configuração do pacote",
+      "resolutionLabel": "Resolução",
+      "formatLabel": "Formato",
+      "qualityLabel": "Qualidade ({{value}}%)",
+      "maxImagesLabel": "Limite máximo de imagens",
+      "maxImagesUnlimited": "Sem limite",
+      "estimatedSize": "Tamanho estimado do pacote",
+      "privacyNote": "Nenhum caminho absoluto do seu computador é gravado nos arquivos exportados."
+    },
+    "actions": {
+      "title": "Exportar contexto",
+      "exportZip": "Exportar pacote ZIP",
+      "exportFolder": "Exportar pasta de contexto",
+      "exportProjectFolder": "Exportar para pasta de projeto",
+      "exportMarkdown": "Exportar somente Markdown",
+      "exportJson": "Exportar somente JSON",
+      "copyInstructions": "Copiar instruções para área de transferência",
+      "copied": "Instruções copiadas",
+      "exporting": "Exportando pacote..."
+    },
+    "dialogs": {
+      "pickFolderTitle": "Escolher pasta de destino para o contexto",
+      "pickProjectFolderTitle": "Escolher pasta do projeto de desenvolvimento",
+      "saveZipTitle": "Salvar pacote ZIP de contexto para IA",
+      "saveMarkdownTitle": "Salvar arquivo Markdown de contexto",
+      "saveJsonTitle": "Salvar manifesto JSON de contexto",
+      "zipFilter": "Pacote ZIP",
+      "markdownFilter": "Documento Markdown",
+      "jsonFilter": "Manifesto JSON"
+    },
+    "preview": {
+      "title": "Pré-visualização em tempo real",
+      "tabMarkdown": "contexto.md",
+      "tabInstructions": "instrucoes.txt",
+      "tabManifest": "manifesto.json"
+    },
+    "overwrite": {
+      "title": "Destino já existe",
+      "description": "O destino selecionado já existe em disco. Deseja sobrescrever os arquivos existentes?",
+      "cancel": "Cancelar",
+      "confirm": "Sobrescrever"
+    },
+    "feedback": {
+      "successTitle": "Contexto exportado com sucesso",
+      "successDetails": "{{frames}} frames • {{files}} arquivos • {{size}}",
+      "outputPathLabel": "Salvo em:",
+      "copyError": "Não foi possível copiar para a área de transferência.",
+      "exportError": "Falha ao exportar o pacote de contexto.",
+      "noFramesError": "Selecione pelo menos um frame para exportar.",
+      "desktopRequiredError": "A exportação em disco requer o aplicativo desktop Tauri."
+    }
+  },
   "errors": {
     "mediaCheckFailed": "Não foi possível verificar FFmpeg e FFprobe.",
     "featureNotAvailableYet": "Recurso planejado para uma etapa posterior do roadmap."

@@ -46,13 +46,14 @@ O desenvolvimento segue 9 etapas incrementais. Cada etapa deve deixar o aplicati
 - [x] Ampliação em alta resolução (`FrameLightboxDialog`) com navegação por teclado (`ArrowLeft`/`ArrowRight`), zoom 100%/ajustar e edição inline
 - [x] Ordenação (cronológica crescente/decrescente, relevância visual, importantes primeiro), filtros (ativos/descartados/todos, origem, importantes, anotados, busca por texto), marcação de importantes, descrições individuais e observações
 
-## Etapa 6 — Contexto para IA *(Marco do MVP)*
-- Workspace dedicado **Contexto para IA** com título, objetivo, descrição geral, instruções e informações complementares
-- Templates locais editáveis de instruções (análise de interface, bugs, reprodução, design, UX, documentação, fluxos, tutoriais, personalizado)
-- Seletor independente do idioma do contexto exportado (`pt-BR` / `en-US`)
-- Geração estruturada: `README.md`, `contexto.md`, `instrucoes.txt`, `manifesto.json`, `frames/` (somente caminhos relativos, sem vazamento de caminhos do host)
-- Exportação para pasta, pacote ZIP, cópia de instruções para clipboard e exportação direta para pasta de projeto
-- Estimativa de tamanho, limite de imagens, resolução e qualidade
+## Etapa 6 — Contexto para IA *(Marco do MVP — Concluída e validada)*
+- [x] Workspace dedicado **Contexto para IA** com título, objetivo, descrição geral, instruções, informações complementares e pré-visualização em tempo real (`contexto.md`, `instrucoes.txt`, `manifesto.json`)
+- [x] 9 templates locais editáveis de instruções em `pt-BR` e `en-US` (análise de interface, bugs, reprodução, design, UX, documentação, fluxos, tutoriais, personalizado)
+- [x] Seletor independente do idioma do contexto exportado (`pt-BR` / `en-US`) sem alterar o idioma da interface
+- [x] Curadoria final de frames no pacote: inclusão/exclusão individual, filtro rápido de importantes, reordenação manual com retorno à ordem cronológica, limite máximo de imagens e edição inline de descrições/observações
+- [x] Geração estruturada em Rust (`context_export.rs`): `README.md`, `contexto.md`, `instrucoes.txt`, `manifesto.json`, `frames/` usando apenas caminhos relativos e bloqueando vazamento de caminhos absolutos do host
+- [x] Exportação para pasta, pasta de projeto de desenvolvimento, pacote ZIP (`zip` crate), Markdown isolado, JSON isolado e cópia de instruções para clipboard, com confirmação explícita antes de sobrescrever destinos existentes
+- [x] Estimativa de tamanho do pacote, configuração de resolução (`original`, `1080p`, `720p`, `480p`), formato (`PNG`, `JPG`, `WebP`) e qualidade
 
 ## Etapa 7 — Exportações Avançadas e Mosaicos
 - Gerador de Mosaicos (Contact Sheets) configurável (colunas, imagens por mosaico, resolução legível, espaçamento, margens, fundo, numeração, timestamps, descrições, divisão automática em múltiplos mosaicos)

@@ -1,6 +1,8 @@
 import { createContext, useContext } from "react";
 import type {
   CapturedFrame,
+  ContextExportRequest,
+  ContextExportResult,
   ExtractionEstimate,
   ExtractionMode,
   ExtractionProgressEvent,
@@ -8,6 +10,7 @@ import type {
   OutputImageFormat,
   RangeSubMode,
   ResolutionPreset,
+  SaveFileOptions,
   SmartExtractionOptions,
   SmartProfile,
   VideoMetadata,
@@ -107,6 +110,11 @@ export interface SessionContextValue {
   updateSmartOptions: (patch: Partial<SmartExtractionOptions>) => void;
   startExtraction: () => Promise<ExtractionResult | null>;
   cancelActiveExtraction: () => Promise<void>;
+  pickExportDirectory: (dialogTitle?: string) => Promise<string | null>;
+  pickSaveFile: (options: SaveFileOptions) => Promise<string | null>;
+  exportAiContext: (
+    request: ContextExportRequest
+  ) => Promise<ContextExportResult>;
   toAssetUrl: (filePath: string) => string;
 }
 

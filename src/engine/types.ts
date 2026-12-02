@@ -249,6 +249,65 @@ export interface ExtractionResult {
 
 export type ExtractionProfile = SmartProfile;
 
+export type ContextExportKind = "folder" | "zip" | "markdownOnly" | "jsonOnly";
+
+export interface ContextVideoSummary {
+  fileName: string;
+  extension: string;
+  fileSizeBytes: number;
+  durationSeconds: number;
+  width: number;
+  height: number;
+  fps: number;
+  codec: string;
+  formatName: string;
+}
+
+export interface ContextFrameInput {
+  filePath: string;
+  timestampSeconds: number;
+  width: number;
+  height: number;
+  source: FrameSource;
+  important: boolean;
+  description: string;
+  notes: string;
+  changeReason?: ChangeReason;
+}
+
+export interface ContextExportRequest {
+  kind: ContextExportKind;
+  destinationPath: string;
+  overwrite: boolean;
+  language: string;
+  templateId: string;
+  title: string;
+  objective: string;
+  generalDescription: string;
+  instructions: string;
+  additionalInfo: string;
+  video: ContextVideoSummary;
+  frames: ContextFrameInput[];
+  resolution: ResolutionPreset;
+  outputFormat: OutputImageFormat;
+  quality: number;
+}
+
+export interface ContextExportResult {
+  outputPath: string;
+  kind: ContextExportKind;
+  exportedFrames: number;
+  totalBytes: number;
+  filesWritten: string[];
+}
+
+export interface SaveFileOptions {
+  title?: string;
+  defaultPath?: string;
+  filterName: string;
+  extensions: string[];
+}
+
 export const SUPPORTED_VIDEO_EXTENSIONS = [
   "mp4",
   "mov",

@@ -1,13 +1,15 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import { getRuntimeKind, isTauriRuntime } from "@/engine/environment";
 import type { ProcessingEngine } from "@/engine/ProcessingEngine";
 import {
   SUPPORTED_VIDEO_EXTENSIONS,
   type CapturedFrame,
   type CaptureFrameRequest,
+  type ContextExportRequest,
+  type ContextExportResult,
   type ExtractionEstimate,
   type ExtractionProgressEvent,
   type ExtractionRequest,
@@ -16,6 +18,7 @@ import {
   type MediaToolsStatus,
   type PlaybackSource,
   type RuntimeKind,
+  type SaveFileOptions,
   type VideoMetadata,
 } from "@/engine/types";
 
@@ -87,6 +90,43 @@ export class TauriProcessingEngine implements ProcessingEngine {
     }
 
     return Array.isArray(selected) ? selected : [selected];
+  }
+
+  async pickExportDirectory(dialogTitle?: string): Promise<string | null> {
+    if (!isTauriRuntime()) {
+      throw new Error("DESKTOP_RUNTIME_REQUIRED");
+    }
+
+    const selected = await open({
+      title: dialogTitle,
+      multiple: false,
+      directory: true,
+    });
+
+    if (!selected || Array.isArray(selected)) {
+      return null;
+    }
+
+    return selected;
+  }
+
+  async pickSaveFile(options: SaveFileOptions): Promise<string | null> {
+    if (!isTauriRuntime()) {
+      throw new Error("DESKTOP_RUNTIME_REQUIRED");
+    }
+
+    const selected = await save({
+      title: options.title,
+      defaultPath: options.defaultPath,
+      filters: [
+        {
+          name: options.filterName,
+          extensions: options.extensions,
+        },
+      ],
+    });
+
+    return selected ?? null;
   }
 
   async probeVideo(
@@ -165,6 +205,20 @@ export class TauriProcessingEngine implements ProcessingEngine {
     }
 
     return invoke<boolean>("cancel_extraction", { jobId });
+  }
+
+  async exportAiContext(
+    request: ContextExportRequest,
+    config?: MediaToolsConfig
+  ): Promise<ContextExportResult> {
+    if (!isTauriRuntime()) {
+      throw new Error("DESKTOP_RUNTIME_REQUIRED");
+    }
+
+    return invoke<ContextExportResult>("export_ai_context", {
+      request,
+      config: normalizeConfig(config),
+    });
   }
 
   async subscribeExtractionProgress(

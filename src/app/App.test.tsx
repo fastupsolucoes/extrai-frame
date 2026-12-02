@@ -65,6 +65,8 @@ function createTestEngine(
     runtime: "tauri",
     checkMediaTools: vi.fn().mockResolvedValue(READY_DESKTOP_STATUS),
     pickVideoFiles: vi.fn().mockResolvedValue([SAMPLE_VIDEO_META.filePath]),
+    pickExportDirectory: vi.fn().mockResolvedValue("C:\\exports\\projeto"),
+    pickSaveFile: vi.fn().mockResolvedValue("C:\\exports\\contexto-checkout-bug.zip"),
     probeVideo: vi.fn().mockResolvedValue(SAMPLE_VIDEO_META),
     preparePlaybackSource: vi.fn().mockResolvedValue({
       originalPath: SAMPLE_VIDEO_META.filePath,
@@ -138,6 +140,21 @@ function createTestEngine(
       })
     ),
     cancelExtraction: vi.fn().mockResolvedValue(true),
+    exportAiContext: vi.fn().mockImplementation((req) =>
+      Promise.resolve({
+        outputPath: req.destinationPath,
+        kind: req.kind,
+        exportedFrames: req.frames.length,
+        totalBytes: 128_000,
+        filesWritten: [
+          "README.md",
+          "contexto.md",
+          "instrucoes.txt",
+          "manifesto.json",
+          "frames/frame_001_00-00-01.png",
+        ],
+      })
+    ),
     subscribeExtractionProgress: vi.fn().mockResolvedValue(() => {}),
     toAssetUrl: vi.fn((path: string) => `asset://localhost/${path}`),
     subscribeFileDrop: vi.fn().mockResolvedValue(() => {}),
@@ -365,5 +382,98 @@ describe("App foundation, Stage 2, and Stage 3 extraction workflow", () => {
       screen.getByRole("button", { name: "Restaurar todos (2)" })
     );
     expect(screen.getByText("Ativos (2)")).toBeInTheDocument();
+  });
+
+  it("builds AI context with templates, independent export language, live preview, and overwrite confirmation", async () => {
+    const user = userEvent.setup();
+    const exportMock = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new Error("TARGET_ALREADY_EXISTS:C:\\exports\\contexto-checkout-bug.zip")
+      )
+      .mockResolvedValueOnce({
+        outputPath: "C:\\exports\\contexto-checkout-bug.zip",
+        kind: "zip",
+        exportedFrames: 2,
+        totalBytes: 150_000,
+        filesWritten: [
+          "README.md",
+          "contexto.md",
+          "instrucoes.txt",
+          "manifesto.json",
+          "frames/frame_001_00-00-01.png",
+          "frames/frame_002_00-00-02.png",
+        ],
+      });
+
+    const engine = createTestEngine({ exportAiContext: exportMock });
+    render(<App engine={engine} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("FFmpeg e FFprobe prontos")).toBeInTheDocument();
+    });
+
+    // Import and extract 2 frames
+    await user.click(screen.getByRole("button", { name: "Selecionar vídeos" }));
+    expect(await screen.findByText("Informações técnicas")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("19")).toBeInTheDocument();
+    });
+    const extractButtons = screen.getAllByRole("button", {
+      name: "Extrair frames",
+    });
+    await user.click(extractButtons[extractButtons.length - 1]!);
+    expect(await screen.findByText("Extração concluída")).toBeInTheDocument();
+
+    // Navigate to AI Context workspace
+    await user.click(screen.getByRole("button", { name: "Contexto para IA" }));
+    expect(
+      screen.getByRole("heading", { name: "Contexto para IA" })
+    ).toBeInTheDocument();
+
+    // Switch template to Bug Report
+    const templateSelect = screen.getByLabelText("Modelo de contexto");
+    await user.selectOptions(templateSelect, "bugReport");
+
+    // Switch exported context language to en-US while UI remains pt-BR
+    await user.click(screen.getByRole("button", { name: "en-US" }));
+    expect(
+      screen.getByRole("heading", { name: "Contexto para IA" })
+    ).toBeInTheDocument();
+
+    const preview = screen.getByTestId("ai-context-preview");
+    expect(preview.textContent).toContain("## Analysis Objective");
+    expect(preview.textContent).toContain("frames/frame_001_");
+    expect(preview.textContent).not.toContain("C:\\recordings");
+    expect(preview.textContent).not.toContain("C:\\temp");
+
+    // Switch preview tabs
+    await user.click(screen.getByRole("tab", { name: "manifesto.json" }));
+    expect(preview.textContent).toContain('"schemaVersion": "1.0"');
+    expect(preview.textContent).toContain('"language": "en-US"');
+
+    // Trigger ZIP export -> triggers overwrite dialog -> confirm overwrite
+    await user.click(
+      screen.getByRole("button", { name: "Exportar pacote ZIP" })
+    );
+    expect(await screen.findByText("Destino já existe")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Sobrescrever" }));
+    expect(
+      await screen.findByText("Contexto exportado com sucesso")
+    ).toBeInTheDocument();
+
+    expect(exportMock).toHaveBeenCalledTimes(2);
+    expect(exportMock.mock.calls[0]?.[0]).toMatchObject({
+      kind: "zip",
+      overwrite: false,
+      language: "en-US",
+      templateId: "bugReport",
+    });
+    expect(exportMock.mock.calls[1]?.[0]).toMatchObject({
+      kind: "zip",
+      overwrite: true,
+      language: "en-US",
+    });
   });
 });

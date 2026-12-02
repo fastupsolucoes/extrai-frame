@@ -1,6 +1,8 @@
 import type {
   CapturedFrame,
   CaptureFrameRequest,
+  ContextExportRequest,
+  ContextExportResult,
   ExtractionEstimate,
   ExtractionProgressEvent,
   ExtractionRequest,
@@ -9,6 +11,7 @@ import type {
   MediaToolsStatus,
   PlaybackSource,
   RuntimeKind,
+  SaveFileOptions,
   VideoMetadata,
 } from "@/engine/types";
 
@@ -16,6 +19,8 @@ export interface ProcessingEngine {
   readonly runtime: RuntimeKind;
   checkMediaTools(config?: MediaToolsConfig): Promise<MediaToolsStatus>;
   pickVideoFiles(dialogTitle?: string): Promise<string[]>;
+  pickExportDirectory(dialogTitle?: string): Promise<string | null>;
+  pickSaveFile(options: SaveFileOptions): Promise<string | null>;
   probeVideo(
     filePath: string,
     config?: MediaToolsConfig
@@ -37,6 +42,10 @@ export interface ProcessingEngine {
     config?: MediaToolsConfig
   ): Promise<ExtractionResult>;
   cancelExtraction(jobId: string): Promise<boolean>;
+  exportAiContext(
+    request: ContextExportRequest,
+    config?: MediaToolsConfig
+  ): Promise<ContextExportResult>;
   subscribeExtractionProgress(
     onProgress: (event: ExtractionProgressEvent) => void
   ): Promise<() => void>;

@@ -434,6 +434,110 @@
     "aboutBody": "Free and open-source desktop application under the MIT license for turning videos into organized visual context for artificial intelligence. 100% local and offline processing.",
     "close": "Close"
   },
+  "aiContext": {
+    "title": "AI Context",
+    "subtitle": "Organize objective, instructions, selected frames, and generate ready-to-use packages for any AI tool.",
+    "emptyNoVideoTitle": "No video selected",
+    "emptyNoVideoBody": "Import a video and extract relevant frames before building an AI context package.",
+    "emptyNoFramesTitle": "No active frames to build context",
+    "emptyNoFramesBody": "Extract frames from the active video or restore discarded frames in the gallery to continue.",
+    "goToVideos": "Go to Videos",
+    "goToExtract": "Go to Extraction",
+    "goToGallery": "Review in Gallery",
+    "exportLanguageLabel": "Exported context language",
+    "exportLanguageHint": "Independent from the UI language.",
+    "templateLabel": "Context template",
+    "applyTemplate": "Apply template",
+    "templates": {
+      "uiAnalysis": "UI analysis",
+      "bugReport": "Bug report",
+      "featureReplication": "Feature replication",
+      "designImprovements": "Design improvements",
+      "uxAnalysis": "User experience (UX) analysis",
+      "systemDocs": "System documentation",
+      "flowAnalysis": "Flow analysis",
+      "tutorialCreation": "Tutorial creation",
+      "custom": "Custom"
+    },
+    "fields": {
+      "titleLabel": "Context title",
+      "titlePlaceholder": "e.g., Checkout payment confirmation error",
+      "objectiveLabel": "Analysis objective",
+      "objectivePlaceholder": "Describe what the AI should analyze, explain, or produce...",
+      "generalDescriptionLabel": "General video / scenario description",
+      "generalDescriptionPlaceholder": "Explain the system context, version, environment, or recorded scenario...",
+      "instructionsLabel": "Instructions for the AI",
+      "instructionsPlaceholder": "Specify how the AI should interpret the frames and structure its response...",
+      "additionalInfoLabel": "Additional context",
+      "additionalInfoPlaceholder": "Relevant logs, technical constraints, stack, or extra notes..."
+    },
+    "framesSection": {
+      "title": "Frames included in context",
+      "countSummary": "{{selected}} of {{total}} active included",
+      "onlyImportant": "Important only",
+      "selectAll": "Include all",
+      "resetOrder": "Chronological order",
+      "moveUp": "Move frame up",
+      "moveDown": "Move frame down",
+      "includeFrame": "Include frame in package",
+      "descriptionPlaceholder": "Short description for this frame...",
+      "notesPlaceholder": "Technical notes...",
+      "importantBadge": "Important",
+      "cappedNotice": "Maximum image cap active: the first {{max}} checked frames will be exported."
+    },
+    "exportSettings": {
+      "title": "Package configuration",
+      "resolutionLabel": "Resolution",
+      "formatLabel": "Format",
+      "qualityLabel": "Quality ({{value}}%)",
+      "maxImagesLabel": "Maximum image limit",
+      "maxImagesUnlimited": "Unlimited",
+      "estimatedSize": "Estimated package size",
+      "privacyNote": "No absolute host paths from your computer are written into exported files."
+    },
+    "actions": {
+      "title": "Export context",
+      "exportZip": "Export ZIP package",
+      "exportFolder": "Export context folder",
+      "exportProjectFolder": "Export to project folder",
+      "exportMarkdown": "Export Markdown only",
+      "exportJson": "Export JSON only",
+      "copyInstructions": "Copy instructions to clipboard",
+      "copied": "Instructions copied",
+      "exporting": "Exporting package..."
+    },
+    "dialogs": {
+      "pickFolderTitle": "Choose destination folder for AI context",
+      "pickProjectFolderTitle": "Choose development project folder",
+      "saveZipTitle": "Save AI context ZIP package",
+      "saveMarkdownTitle": "Save Markdown context file",
+      "saveJsonTitle": "Save JSON context manifest",
+      "zipFilter": "ZIP archive",
+      "markdownFilter": "Markdown document",
+      "jsonFilter": "JSON manifest"
+    },
+    "preview": {
+      "title": "Live preview",
+      "tabMarkdown": "contexto.md",
+      "tabInstructions": "instrucoes.txt",
+      "tabManifest": "manifesto.json"
+    },
+    "overwrite": {
+      "title": "Destination already exists",
+      "description": "The selected destination already exists on disk. Do you want to overwrite the existing files?",
+      "cancel": "Cancel",
+      "confirm": "Overwrite"
+    },
+    "feedback": {
+      "successTitle": "Context exported successfully",
+      "successDetails": "{{frames}} frames • {{files}} files • {{size}}",
+      "outputPathLabel": "Saved to:",
+      "copyError": "Could not copy to clipboard.",
+      "exportError": "Failed to export context package.",
+      "noFramesError": "Select at least one frame to export.",
+      "desktopRequiredError": "Disk export requires the Tauri desktop application."
+    }
+  },
   "errors": {
     "mediaCheckFailed": "Could not verify FFmpeg and FFprobe.",
     "featureNotAvailableYet": "Feature planned for a subsequent roadmap stage."

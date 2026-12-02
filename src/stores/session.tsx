@@ -9,11 +9,14 @@ import { useTranslation } from "react-i18next";
 import {
   SMART_PROFILE_PRESETS,
   type CapturedFrame,
+  type ContextExportRequest,
+  type ContextExportResult,
   type ExtractionEstimate,
   type ExtractionRequest,
   type ExtractionResult,
   type MediaToolsConfig,
   type ProcessingEngine,
+  type SaveFileOptions,
   type SmartExtractionOptions,
   type SmartProfile,
 } from "@/engine";
@@ -716,6 +719,22 @@ export function SessionProvider({
     await engine.cancelExtraction(jobId);
   }, [engine]);
 
+  const pickExportDirectory = useCallback(
+    (dialogTitle?: string) => engine.pickExportDirectory(dialogTitle),
+    [engine]
+  );
+
+  const pickSaveFile = useCallback(
+    (options: SaveFileOptions) => engine.pickSaveFile(options),
+    [engine]
+  );
+
+  const exportAiContext = useCallback(
+    (request: ContextExportRequest): Promise<ContextExportResult> =>
+      engine.exportAiContext(request, mediaConfig),
+    [engine, mediaConfig]
+  );
+
   const allActiveVideoFrames = useMemo(
     () =>
       activeVideoId ? frames.filter((f) => f.videoId === activeVideoId) : [],
@@ -774,6 +793,9 @@ export function SessionProvider({
       updateSmartOptions,
       startExtraction,
       cancelActiveExtraction,
+      pickExportDirectory,
+      pickSaveFile,
+      exportAiContext,
       toAssetUrl,
     }),
     [
@@ -812,6 +834,9 @@ export function SessionProvider({
       updateSmartOptions,
       startExtraction,
       cancelActiveExtraction,
+      pickExportDirectory,
+      pickSaveFile,
+      exportAiContext,
       toAssetUrl,
     ]
   );

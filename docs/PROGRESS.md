@@ -9,7 +9,8 @@
 - **Etapa 3 — Motor de Extração**: **Concluída e validada integralmente**
 - **Etapa 4 — Extração Inteligente para IA**: **Concluída e validada integralmente**
 - **Etapa 5 — Galeria de Frames**: **Concluída e validada integralmente**
-- **Próxima etapa**: **Etapa 6 — Contexto para IA *(Marco do MVP)***
+- **Etapa 6 — Contexto para IA *(Marco do MVP)***: **Concluída e validada integralmente**
+- **Próxima etapa**: **Etapa 7 — Exportações Avançadas e Mosaicos**
 - **Branch**: `main`
 
 ## Diagnóstico do Ambiente Local
@@ -43,16 +44,25 @@
 - **Inspeção e comparação**: modal de ampliação em resolução original (`FrameLightboxDialog`) com navegação por setas, zoom 100%/ajustar e edição inline; modal de comparação lado a lado (`FrameCompareDialog`) com slots A/B, troca de lados e `Δt`.
 - **Organização e anotações**: ordenação (cronológica crescente/decrescente, relevância visual, importantes primeiro), filtros (ativos/descartados/todos, origem, importantes, anotados, busca por texto), marcação de importantes e editor lateral de descrições individuais e observações pronto para a Etapa 6.
 
-## Verificações Executadas (Etapa 5)
+### Etapa 6 — Contexto para IA *(Marco do MVP — Concluída)*
+- **Workspace dedicado (`AiContextWorkspace`)**: edição de título, objetivo, descrição geral, instruções para a IA e informações complementares com 9 modelos locais editáveis em `pt-BR` e `en-US` (Análise de interface, Relatório de bug, Replicação de funcionalidade, Melhorias de design, Análise de UX, Documentação de sistema, Análise de fluxo, Criação de tutorial e Personalizado).
+- **Idioma independente**: alternância direta entre `pt-BR` e `en-US` para o contexto exportado sem alterar o idioma da interface, com pré-visualização em tempo real em abas (`contexto.md`, `instrucoes.txt`, `manifesto.json`).
+- **Curadoria final no pacote**: inclusão/exclusão de frames, filtro rápido de importantes, reordenação manual com reset cronológico, limite máximo de imagens, estimativa de tamanho e edição sincronizada de descrições/observações.
+- **Exportação segura e privada em Rust (`context_export.rs`, ADR-013)**: geração de `README.md`, `contexto.md`, `instrucoes.txt`, `manifesto.json` e `frames/` apenas com caminhos relativos (zero caminhos absolutos do host), suporte a pasta de contexto, pasta de projeto, pacote ZIP (`zip` crate), Markdown isolado, JSON isolado, cópia de instruções para clipboard, conversão/redimensionamento opcional (`PNG`/`JPG`/`WebP`, `original`/`1080p`/`720p`/`480p`), sanitização de nomes contra path traversal/nomes reservados Windows e diálogo de confirmação antes de sobrescrever destinos existentes.
+
+## Verificações Executadas (Etapa 6)
 
 | Verificação | Resultado | Detalhe |
 |---|---|---|
+| `cargo fmt --check` | Passou | Formatação Rust consistente |
+| `cargo clippy --all-targets -- -D warnings` | Passou | 0 warnings |
+| `cargo test --manifest-path src-tauri/Cargo.toml` | Passou | 27/27 testes Rust (incluindo sanitização de slugs, exportação pasta/ZIP em `pt-BR` e `en-US`, guarda de sobrescrita e verificação de zero vazamento de caminhos do host) |
+| `cargo build --manifest-path src-tauri/Cargo.toml` | Passou | Binário desktop compilado |
 | `npm.cmd run typecheck` | Passou | 0 erros (`tsc --noEmit`) |
 | `npm.cmd run lint` | Passou | 0 erros, 0 warnings (`eslint .`) |
-| `npm.cmd run test` | Passou | 4 suites, 14/14 testes Vitest (incluindo fluxo completo da Galeria: anotações, lista, comparação lado a lado, descarte e restauração) |
+| `npm.cmd run test` | Passou | 5 suites, 18/18 testes Vitest (incluindo templates, privacidade das pré-visualizações e fluxo completo da Etapa 6 com sobrescrita) |
 | `npm.cmd run build` | Passou | Bundle de produção Vite gerado em `dist/` |
-| Backend Rust (Etapa 4, inalterado) | Válido | 25/25 testes Rust + 0 warnings Clippy |
 
 ## Próximas Atividades
 
-1. **Etapa 6 — Contexto para IA *(Marco do MVP)***: workspace dedicado com título, objetivo, descrição geral, instruções editáveis com 9 modelos locais, idioma independente do contexto exportado, ordem dos frames, estrutura organizada (`README.md`, `contexto.md`, `instrucoes.txt`, `manifesto.json`, `frames/` sem caminhos absolutos do host), exportação para pasta, pacote ZIP, Markdown/JSON, cópia de instruções para área de transferência e exportação direta para pasta de projeto.
+1. **Etapa 7 — Exportações Avançadas e Mosaicos**: gerador de mosaicos (Contact Sheets) configurável (colunas, imagens por mosaico, resolução legível, espaçamento, margens, fundo, numeração, timestamps, descrições e divisão automática em múltiplos mosaicos) e exportações convencionais em JPG, PNG, WebP, ZIP e PDF com redimensionamento proporcional e nomenclatura customizada.
