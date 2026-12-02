@@ -21,11 +21,14 @@ O desenvolvimento segue 9 etapas incrementais. Cada etapa deve deixar o aplicati
 - [x] Estratégia de proxy local automático em sessão temporária para formatos incompatíveis com WebView2 (sem alterar o original, com limpeza ao encerrar)
 - [x] Captura manual de frames via FFmpeg (PNG em resolução original + miniatura JPEG em disco) com marcadores clicáveis na linha do tempo
 
-## Etapa 3 — Motor de Extração
-- Extração completa, por intervalo, por quantidade e por trecho (in/out)
-- Execução assíncrona em background com emissão de progresso Rust -> React
-- Cancelamento limpo de operações em andamento
-- Gerenciamento de diretório temporário por sessão e geração de miniaturas em disco
+## Etapa 3 — Motor de Extração *(Concluída e validada)*
+- [x] Extração completa (todos os frames com suporte a VFR), por intervalo, por quantidade e por trecho selecionado (`In`/`Out` com submodos intervalo/quantidade/todos)
+- [x] Configuração de resolução proporcional (`original`, `1080p`, `720p`, `480p`), formato (`PNG`, `JPG`, `WebP`) e qualidade
+- [x] Estimativa pré-extração de frames e espaço em disco com confirmação obrigatória para extração completa e alto volume
+- [x] Execução assíncrona em background no Rust com barra de progresso real, contagem de frames, tempo decorrido e ETA (`extraction://progress`)
+- [x] Cancelamento seguro com encerramento do processo FFmpeg e limpeza imediata dos arquivos temporários parciais
+- [x] Geração simultânea de miniaturas em disco (`filter_complex split=2`) e carregamento progressivo na interface sem sobrecarregar memória
+- [x] Validação automatizada com múltiplos formatos (MP4, WebM VP9, MKV), VFR, caminhos com espaços/acentos, cancelamento e limpeza de temporários
 
 ## Etapa 4 — Extração Inteligente para IA
 - Algoritmos locais em Rust (sem APIs externas): hash perceptual (dHash/pHash), comparação de luminosidade/regiões, diferença estrutural voltada para mudanças em UI (modais, menus, formulários, notificações, erros)

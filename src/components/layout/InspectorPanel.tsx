@@ -1,41 +1,65 @@
-import { useState } from "react";
+import { AlertTriangle, Loader2, Play, Square } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import type { ExtractionMethod, ExtractionProfile } from "@/engine";
-import { formatTimestamp } from "@/lib/format";
+import type {
+  ExtractionMode,
+  OutputImageFormat,
+  RangeSubMode,
+  ResolutionPreset,
+} from "@/engine";
+import { formatFileSize, formatTimestamp } from "@/lib/format";
 import { useSession } from "@/stores/session-context";
 
-const METHODS: readonly ExtractionMethod[] = [
-  "smart",
+const EXTRACTION_MODES: readonly ExtractionMode[] = [
   "interval",
   "count",
   "range",
-  "manual",
   "full",
 ];
 
-const PROFILES: readonly ExtractionProfile[] = [
-  "ui",
-  "bugs",
-  "tutorials",
-  "general",
-  "compact",
-  "detailed",
-  "custom",
+const RANGE_SUB_MODES: readonly RangeSubMode[] = ["interval", "count", "full"];
+
+const RESOLUTIONS: readonly ResolutionPreset[] = [
+  "original",
+  "p1080",
+  "p720",
+  "p480",
 ];
 
-export function InspectorPanel() {
+const FORMATS: readonly OutputImageFormat[] = ["png", "jpg", "webp"];
+
+interface InspectorPanelProps {
+  onRequestStartExtraction: () => void;
+}
+
+export function InspectorPanel({
+  onRequestStartExtraction,
+}: InspectorPanelProps) {
   const { t } = useTranslation();
-  const { activeVideo } = useSession();
-  const [method, setMethod] = useState<ExtractionMethod>("smart");
-  const [profile, setProfile] = useState<ExtractionProfile>("ui");
-  const [sensitivity, setSensitivity] = useState<number>(65);
-  const [minInterval, setMinInterval] = useState<string>("0.8");
-  const [maxFrames, setMaxFrames] = useState<string>("40");
-  const [removeDuplicates, setRemoveDuplicates] = useState<boolean>(true);
-  const [preserveManual, setPreserveManual] = useState<boolean>(true);
+  const {
+    activeVideo,
+    extractionConfig,
+    extractionEstimate,
+    estimating,
+    estimateError,
+    extractionJob,
+    updateExtractionConfig,
+    cancelActiveExtraction,
+  } = useSession();
+
+  const showIntervalInput =
+    extractionConfig.mode === "interval" ||
+    (extractionConfig.mode === "range" &&
+      extractionConfig.rangeSubMode === "interval");
+
+  const showCountInput =
+    extractionConfig.mode === "count" ||
+    (extractionConfig.mode === "range" &&
+      extractionConfig.rangeSubMode === "count");
+
+  const showQualitySlider = extractionConfig.outputFormat !== "png";
 
   return (
     <aside
@@ -46,7 +70,8 @@ export function InspectorPanel() {
         {t("inspector.title")}
       </div>
 
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-3">
+      <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto p-3">
+        {/* Extraction Method */}
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="inspector-method"
@@ -56,144 +81,315 @@ export function InspectorPanel() {
           </label>
           <select
             id="inspector-method"
-            value={method}
-            onChange={(e) => setMethod(e.target.value as ExtractionMethod)}
-            className="h-8 rounded-[5px] border border-[var(--border)] bg-[var(--background)] px-2 text-xs text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ring)]"
+            value={extractionConfig.mode}
+            disabled={extractionJob.running}
+            onChange={(e) =>
+              updateExtractionConfig({
+                mode: e.target.value as ExtractionMode,
+              })
+            }
+            className="h-8 rounded-[5px] border border-[var(--border)] bg-[var(--background)] px-2 text-xs text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ring)] disabled:opacity-50"
           >
-            {METHODS.map((item) => (
+            {EXTRACTION_MODES.map((item) => (
               <option key={item} value={item}>
                 {t(`inspector.methods.${item}`)}
               </option>
             ))}
           </select>
+          <p className="text-[10px] text-[var(--muted-foreground)]">
+            {t("inspector.smartStage4Hint")}
+          </p>
         </div>
 
+        {/* Range sub-mode & range info */}
+        {extractionConfig.mode === "range" && (
+          <div className="flex flex-col gap-2 rounded-[5px] border border-[var(--border)] bg-[var(--background)] p-2.5">
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="inspector-range-submode"
+                className="text-[11px] font-medium text-[var(--muted-foreground)]"
+              >
+                {t("inspector.rangeSubModeLabel")}
+              </label>
+              <select
+                id="inspector-range-submode"
+                value={extractionConfig.rangeSubMode}
+                disabled={extractionJob.running}
+                onChange={(e) =>
+                  updateExtractionConfig({
+                    rangeSubMode: e.target.value as RangeSubMode,
+                  })
+                }
+                className="h-7 rounded-[4px] border border-[var(--border)] bg-[var(--surface)] px-2 text-xs text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ring)]"
+              >
+                {RANGE_SUB_MODES.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {t(`inspector.rangeSubModes.${sub}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {activeVideo &&
+            (activeVideo.rangeStart !== null ||
+              activeVideo.rangeEnd !== null) ? (
+              <div className="font-mono text-[11px]">
+                <div className="font-sans text-[10px] text-[var(--muted-foreground)]">
+                  {t("inspector.activeRangeLabel")}
+                </div>
+                <div>
+                  {formatTimestamp(activeVideo.rangeStart ?? 0)} →{" "}
+                  {formatTimestamp(
+                    activeVideo.rangeEnd ??
+                      activeVideo.metadata.durationSeconds
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p className="text-[10px] text-[var(--muted-foreground)]">
+                {t("inspector.rangeDefaultFullHint")}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Interval input */}
+        {showIntervalInput && (
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="inspector-interval-seconds"
+              className="text-[11px] font-medium text-[var(--muted-foreground)]"
+            >
+              {t("inspector.intervalLabel")}
+            </label>
+            <Input
+              id="inspector-interval-seconds"
+              type="number"
+              step="0.1"
+              min="0.1"
+              max="3600"
+              disabled={extractionJob.running}
+              value={extractionConfig.intervalSeconds}
+              onChange={(e) => {
+                const parsed = Number(e.target.value);
+                if (Number.isFinite(parsed) && parsed > 0) {
+                  updateExtractionConfig({ intervalSeconds: parsed });
+                }
+              }}
+            />
+          </div>
+        )}
+
+        {/* Frame count input */}
+        {showCountInput && (
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="inspector-frame-count"
+              className="text-[11px] font-medium text-[var(--muted-foreground)]"
+            >
+              {t("inspector.frameCountLabel")}
+            </label>
+            <Input
+              id="inspector-frame-count"
+              type="number"
+              min="1"
+              max="5000"
+              disabled={extractionJob.running}
+              value={extractionConfig.frameCount}
+              onChange={(e) => {
+                const parsed = Math.floor(Number(e.target.value));
+                if (Number.isFinite(parsed) && parsed >= 1) {
+                  updateExtractionConfig({
+                    frameCount: Math.min(5000, parsed),
+                  });
+                }
+              }}
+            />
+          </div>
+        )}
+
+        <Separator />
+
+        {/* Resolution */}
         <div className="flex flex-col gap-1.5">
           <label
-            htmlFor="inspector-profile"
+            htmlFor="inspector-resolution"
             className="text-[11px] font-medium text-[var(--muted-foreground)]"
           >
-            {t("inspector.profileLabel")}
+            {t("inspector.resolutionLabel")}
           </label>
           <select
-            id="inspector-profile"
-            value={profile}
-            onChange={(e) => setProfile(e.target.value as ExtractionProfile)}
+            id="inspector-resolution"
+            value={extractionConfig.resolution}
+            disabled={extractionJob.running}
+            onChange={(e) =>
+              updateExtractionConfig({
+                resolution: e.target.value as ResolutionPreset,
+              })
+            }
             className="h-8 rounded-[5px] border border-[var(--border)] bg-[var(--background)] px-2 text-xs text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ring)]"
           >
-            {PROFILES.map((item) => (
-              <option key={item} value={item}>
-                {t(`inspector.profiles.${item}`)}
+            {RESOLUTIONS.map((res) => (
+              <option key={res} value={res}>
+                {t(`inspector.resolutions.${res}`)}
               </option>
             ))}
           </select>
         </div>
 
-        <Separator />
-
+        {/* Format */}
         <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between text-[11px]">
-            <label
-              htmlFor="inspector-sensitivity"
-              className="font-medium text-[var(--muted-foreground)]"
-            >
-              {t("inspector.sensitivityLabel")}
-            </label>
-            <span className="font-mono text-[var(--foreground)]">
-              {sensitivity}%
-            </span>
+          <label
+            htmlFor="inspector-format"
+            className="text-[11px] font-medium text-[var(--muted-foreground)]"
+          >
+            {t("inspector.formatLabel")}
+          </label>
+          <select
+            id="inspector-format"
+            value={extractionConfig.outputFormat}
+            disabled={extractionJob.running}
+            onChange={(e) =>
+              updateExtractionConfig({
+                outputFormat: e.target.value as OutputImageFormat,
+              })
+            }
+            className="h-8 rounded-[5px] border border-[var(--border)] bg-[var(--background)] px-2 text-xs text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ring)]"
+          >
+            {FORMATS.map((fmt) => (
+              <option key={fmt} value={fmt}>
+                {t(`inspector.formats.${fmt}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Quality slider for lossy formats */}
+        {showQualitySlider && (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <label
+                htmlFor="inspector-quality"
+                className="font-medium text-[var(--muted-foreground)]"
+              >
+                {t("inspector.qualityLabel")}
+              </label>
+              <span className="font-mono text-[var(--foreground)]">
+                {extractionConfig.quality}%
+              </span>
+            </div>
+            <input
+              id="inspector-quality"
+              type="range"
+              min={30}
+              max={100}
+              disabled={extractionJob.running}
+              value={extractionConfig.quality}
+              onChange={(e) =>
+                updateExtractionConfig({ quality: Number(e.target.value) })
+              }
+              className="h-1.5 w-full cursor-pointer accent-[var(--primary)]"
+            />
           </div>
+        )}
+
+        <label className="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer">
           <input
-            id="inspector-sensitivity"
-            type="range"
-            min={10}
-            max={100}
-            value={sensitivity}
-            onChange={(e) => setSensitivity(Number(e.target.value))}
-            className="h-1.5 w-full cursor-pointer accent-[var(--primary)]"
+            type="checkbox"
+            checked={extractionConfig.preserveManual}
+            disabled={extractionJob.running}
+            onChange={(e) =>
+              updateExtractionConfig({ preserveManual: e.target.checked })
+            }
+            className="h-3.5 w-3.5 accent-[var(--primary)]"
           />
-        </div>
+          <span>{t("inspector.preserveManual")}</span>
+        </label>
 
-        <div className="grid grid-cols-2 gap-2">
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="inspector-min-interval"
-              className="text-[11px] font-medium text-[var(--muted-foreground)]"
-            >
-              {t("inspector.minIntervalLabel")}
-            </label>
-            <Input
-              id="inspector-min-interval"
-              type="number"
-              step="0.1"
-              min="0.1"
-              value={minInterval}
-              onChange={(e) => setMinInterval(e.target.value)}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="inspector-max-frames"
-              className="text-[11px] font-medium text-[var(--muted-foreground)]"
-            >
-              {t("inspector.maxFramesLabel")}
-            </label>
-            <Input
-              id="inspector-max-frames"
-              type="number"
-              min="1"
-              max="500"
-              value={maxFrames}
-              onChange={(e) => setMaxFrames(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2 pt-1">
-          <label className="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={removeDuplicates}
-              onChange={(e) => setRemoveDuplicates(e.target.checked)}
-              className="h-3.5 w-3.5 accent-[var(--primary)]"
-            />
-            <span>{t("inspector.removeDuplicates")}</span>
-          </label>
-
-          <label className="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={preserveManual}
-              onChange={(e) => setPreserveManual(e.target.checked)}
-              className="h-3.5 w-3.5 accent-[var(--primary)]"
-            />
-            <span>{t("inspector.preserveManual")}</span>
-          </label>
-        </div>
-      </div>
-
-      <div className="border-t border-[var(--border)] p-3">
-        {activeVideo &&
-          (activeVideo.rangeStart !== null || activeVideo.rangeEnd !== null) && (
-            <div className="mb-2 rounded-[4px] border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 font-mono text-[11px]">
-              <div className="text-[10px] font-sans text-[var(--muted-foreground)]">
-                {t("inspector.activeRangeLabel")}
+        {/* Compact Pre-extraction Estimate Box */}
+        {activeVideo && (
+          <div className="rounded-[5px] border border-[var(--border)] bg-[var(--background)] p-2.5 text-[11px]">
+            <div className="mb-1.5 font-medium text-[var(--muted-foreground)]">
+              {t("extraction.estimate.heading")}
+            </div>
+            {estimating ? (
+              <div className="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                <span>{t("extraction.estimate.computing")}</span>
               </div>
-              <div>
-                {formatTimestamp(activeVideo.rangeStart ?? 0)} →{" "}
-                {formatTimestamp(
-                  activeVideo.rangeEnd ?? activeVideo.metadata.durationSeconds
+            ) : estimateError ? (
+              <div className="text-[var(--status-error)]">
+                {t(`videos.errors.${estimateError}`)}
+              </div>
+            ) : extractionEstimate ? (
+              <div className="flex flex-col gap-1 font-mono">
+                <div className="flex justify-between">
+                  <span className="font-sans text-[var(--muted-foreground)]">
+                    {t("extraction.estimate.framesLabel")}
+                  </span>
+                  <span className="font-semibold">
+                    {extractionEstimate.estimatedFrames}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="font-sans text-[var(--muted-foreground)]">
+                    {t("extraction.estimate.diskLabel")}
+                  </span>
+                  <span className="font-semibold">
+                    ~{formatFileSize(extractionEstimate.estimatedDiskBytes)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="font-sans text-[var(--muted-foreground)]">
+                    {t("extraction.estimate.outputSizeLabel")}
+                  </span>
+                  <span>
+                    {extractionEstimate.outputWidth}×
+                    {extractionEstimate.outputHeight}
+                  </span>
+                </div>
+
+                {extractionEstimate.requiresConfirmation && (
+                  <div className="mt-1 flex items-start gap-1.5 rounded-[4px] border border-[var(--status-warn)]/40 bg-[var(--status-warn)]/10 px-2 py-1 font-sans text-[10px] text-[var(--status-warn)]">
+                    <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+                    <span>{t("extraction.estimate.fullWarning")}</span>
+                  </div>
                 )}
               </div>
-            </div>
-          )}
-        <Button className="w-full" disabled>
-          {t("inspector.actionExtract")}
-        </Button>
-        <p className="mt-2 text-[11px] text-[var(--muted-foreground)]">
-          {activeVideo ? t("inspector.stage3Hint") : t("inspector.noVideoHint")}
-        </p>
+            ) : null}
+          </div>
+        )}
+      </div>
+
+      {/* Action Footer */}
+      <div className="border-t border-[var(--border)] p-3">
+        {extractionJob.running ? (
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => void cancelActiveExtraction()}
+          >
+            <Square className="h-3.5 w-3.5" />
+            <span>{t("inspector.actionCancel")}</span>
+          </Button>
+        ) : (
+          <Button
+            className="w-full"
+            disabled={
+              !activeVideo || estimating || !!estimateError || !extractionEstimate
+            }
+            onClick={onRequestStartExtraction}
+          >
+            <Play className="h-3.5 w-3.5" />
+            <span>{t("inspector.actionExtract")}</span>
+          </Button>
+        )}
+
+        {!activeVideo && (
+          <p className="mt-2 text-[11px] text-[var(--muted-foreground)]">
+            {t("inspector.noVideoHint")}
+          </p>
+        )}
       </div>
     </aside>
   );

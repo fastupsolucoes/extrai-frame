@@ -29,32 +29,94 @@
   "inspector": {
     "title": "Extraction parameters",
     "methodLabel": "Extraction method",
-    "profileLabel": "Profile",
-    "sensitivityLabel": "Visual sensitivity",
-    "minIntervalLabel": "Minimum interval (s)",
-    "maxFramesLabel": "Max frames",
-    "removeDuplicates": "Remove duplicate frames",
+    "rangeSubModeLabel": "Mode within range",
+    "intervalLabel": "Interval (seconds)",
+    "frameCountLabel": "Image count",
+    "resolutionLabel": "Output resolution",
+    "formatLabel": "File format",
+    "qualityLabel": "Quality",
     "preserveManual": "Preserve manual captures",
     "actionExtract": "Extract frames",
-    "noVideoHint": "Import a video to enable processing.",
-    "stage3Hint": "Automated batch extraction will be enabled in Stage 3. Use manual frame capture in the player.",
+    "actionExtracting": "Extracting...",
+    "actionCancel": "Cancel extraction",
+    "noVideoHint": "Import a video to enable extraction.",
+    "smartStage4Hint": "Smart for AI extraction will be added in Stage 4.",
     "activeRangeLabel": "Selected range",
+    "rangeDefaultFullHint": "No range set in player; the full video duration will be used.",
     "methods": {
-      "smart": "Smart for AI (recommended)",
-      "interval": "By interval",
-      "count": "By count",
-      "range": "By range",
-      "manual": "Manual",
-      "full": "Full extraction"
+      "interval": "By time interval",
+      "count": "By image count",
+      "range": "By selected range",
+      "full": "Full extraction (all frames)"
     },
-    "profiles": {
-      "ui": "Interfaces & systems",
-      "bugs": "Bug reporting",
-      "tutorials": "Tutorials",
-      "general": "General videos",
-      "compact": "Compact AI context",
-      "detailed": "Detailed AI context",
-      "custom": "Custom"
+    "rangeSubModes": {
+      "interval": "Interval within range",
+      "count": "Count within range",
+      "full": "All frames within range"
+    },
+    "resolutions": {
+      "original": "Original video resolution",
+      "p1080": "Up to 1080p (proportional)",
+      "p720": "Up to 720p (proportional)",
+      "p480": "Up to 480p (proportional)"
+    },
+    "formats": {
+      "png": "PNG (lossless, ideal for UI)",
+      "jpg": "JPG (smaller disk footprint)",
+      "webp": "WebP (compact and sharp)"
+    }
+  },
+  "extraction": {
+    "title": "Extraction engine",
+    "subtitle": "Configure the method, review frame count and disk estimates, and run local asynchronous processing.",
+    "noVideoTitle": "No video selected",
+    "noVideoDescription": "Import or select a video in the Videos tab to estimate and extract frames.",
+    "goToVideos": "Go to Videos",
+    "estimate": {
+      "heading": "Pre-extraction estimate",
+      "computing": "Calculating estimate...",
+      "framesLabel": "Estimated frames",
+      "diskLabel": "Estimated disk space",
+      "outputSizeLabel": "Output dimensions",
+      "durationLabel": "Analyzed duration",
+      "fullWarning": "Full extraction outputs one file per video frame and may consume significant disk space.",
+      "highVolumeWarning": "High volume detected ({{frames}} frames, ~{{size}}). Consider interval, count, or lower resolution."
+    },
+    "confirm": {
+      "title": "Confirm high-volume extraction",
+      "description": "This operation is estimated at {{frames}} frames and approximately {{size}} of temporary disk space.",
+      "fullDetail": "Full extraction processes every frame in the video. You can cancel at any time with automatic cleanup of partial files.",
+      "cancel": "Go back and adjust",
+      "proceed": "Start extraction"
+    },
+    "progress": {
+      "heading": "Processing progress",
+      "phasePreparing": "Preparing FFmpeg and temporary workspace...",
+      "phaseExtracting": "Extracting frames and generating thumbnails...",
+      "phaseFinalizing": "Organizing timestamps and files...",
+      "phaseCompleted": "Extraction completed",
+      "phaseCancelled": "Extraction cancelled — partial temporary files cleaned up.",
+      "phaseFailed": "Extraction failed",
+      "framesProcessed": "Frames processed",
+      "elapsed": "Elapsed time",
+      "remaining": "Estimated remaining",
+      "calculating": "Calculating...",
+      "cancelButton": "Cancel",
+      "summary": "{{count}} frames extracted • {{size}} temporary disk used • {{elapsed}}"
+    },
+    "results": {
+      "heading": "Frames available for active video",
+      "empty": "No frames extracted yet. Configure parameters in the right panel and click \"Extract frames\".",
+      "showingCount": "Showing {{shown}} of {{total}} frames",
+      "loadMore": "Load {{count}} more frames",
+      "sourceBadges": {
+        "manual": "Manual",
+        "full": "Full",
+        "interval": "Interval",
+        "count": "Count",
+        "range": "Range",
+        "smart": "Smart"
+      }
     }
   },
   "videos": {
@@ -82,11 +144,12 @@
       "modePreparing": "Generating local proxy..."
     },
     "captures": {
-      "heading": "Captured frames",
-      "empty": "No frames captured for this video yet. Click \"Capture frame\" (key C) in the player.",
+      "heading": "Video frames",
+      "empty": "No frames extracted or captured for this video yet. Use \"Capture frame\" (key C) or the extraction panel.",
       "jumpTo": "Jump to {{timestamp}}",
       "removeFrame": "Discard frame from selection",
-      "manualBadge": "Manual"
+      "manualBadge": "Manual",
+      "showMore": "Show more frames ({{remaining}} remaining)"
     },
     "errors": {
       "heading": "Import issues",
@@ -97,9 +160,13 @@
       "corruptedFile": "Corrupted file or unreadable by FFprobe.",
       "ffprobeUnavailable": "FFprobe unavailable. Check Settings.",
       "ffmpegUnavailable": "FFmpeg unavailable. Check Settings.",
-      "desktopRequired": "Run in the desktop app (Tauri) to import local files.",
+      "desktopRequired": "Run in the desktop app (Tauri) to process local files.",
       "proxyFailed": "Could not generate a local playback proxy for this video.",
-      "genericImportError": "Could not read the selected file."
+      "invalidRange": "Invalid range: end time must be greater than start time.",
+      "invalidInterval": "Interval in seconds must be greater than zero.",
+      "invalidFrameCount": "Enter an image count greater than zero.",
+      "extractionFailed": "FFmpeg encountered an error while extracting frames from this video.",
+      "genericImportError": "Could not process the selected file."
     }
   },
   "player": {
@@ -133,7 +200,7 @@
   "workspace": {
     "videos": {
       "title": "Session videos",
-      "subtitle": "Import local recordings (MP4, MOV, MKV, AVI, WebM) for FFprobe inspection, playback, and frame capture.",
+      "subtitle": "Import local recordings (MP4, MOV, MKV, AVI, WebM) for FFprobe inspection, playback, and frame extraction.",
       "emptyTitle": "No videos imported",
       "emptyDescription": "Original files are never modified and all processing runs locally on your machine.",
       "stageNotice": "Select one or more videos or drag and drop files onto this window.",
@@ -142,13 +209,13 @@
     },
     "extract": {
       "title": "Extraction engine",
-      "subtitle": "Select a video and configure the method or profile in the right-hand panel.",
-      "stageNotice": "Automated extraction engines (full, interval, count, range, and Smart for AI) will be enabled in Stages 3 and 4."
+      "subtitle": "Configure the method and monitor real-time asynchronous extraction.",
+      "stageNotice": "Select a video to get started."
     },
     "gallery": {
       "title": "Frame gallery",
       "subtitle": "Review, compare, discard redundant images, and add chronological descriptions to extracted frames.",
-      "stageNotice": "The full virtualized gallery with side-by-side comparison and annotations will be enabled in Stage 5. Manually captured frames are already visible under Videos."
+      "stageNotice": "The full virtualized gallery with side-by-side comparison, sorting, and annotations will be enabled in Stage 5. Extracted frames can already be inspected under Videos and Extract frames."
     },
     "aiContext": {
       "title": "AI Context",
@@ -169,7 +236,7 @@
       "heading": "Workflow",
       "step1": "1. Import a local video or record your screen",
       "step2": "2. Inspect technical metadata via FFprobe",
-      "step3": "3. Extract frames (Smart for AI or manual)",
+      "step3": "3. Extract frames (interval, count, range, full, or manual)",
       "step4": "4. Review and annotate key frames in the gallery",
       "step5": "5. Build and export the AI Context package"
     }
@@ -229,6 +296,7 @@
     "toolsReady": "FFmpeg & FFprobe ready",
     "toolsMissing": "FFmpeg/FFprobe missing",
     "toolsBrowserOnly": "Native engine inactive (browser)",
+    "extractingStatus": "Extracting: {{processed}}/{{total}} ({{percent}}%)",
     "videosCount": "{{count}} videos",
     "framesCount": "{{count}} frames",
     "exportLang": "Context: {{lang}}"

@@ -50,6 +50,13 @@ export function VideosWorkspace({ onOpenSettings }: VideosWorkspaceProps) {
     seconds: number;
     token: number;
   } | null>(null);
+  const [visibleFrameLimit, setVisibleFrameLimit] = useState<number>(24);
+
+  const visibleFrames = activeVideoFrames.slice(0, visibleFrameLimit);
+  const remainingFrames = Math.max(
+    0,
+    activeVideoFrames.length - visibleFrameLimit
+  );
 
   const jumpToTimestamp = (seconds: number) => {
     setSeekTarget({ seconds, token: Date.now() });
@@ -393,52 +400,69 @@ export function VideosWorkspace({ onOpenSettings }: VideosWorkspaceProps) {
                 {t("videos.captures.empty")}
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-                {activeVideoFrames.map((frame) => (
-                  <div
-                    key={frame.id}
-                    className="group overflow-hidden rounded-[5px] border border-[var(--border)] bg-[var(--surface)]"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => jumpToTimestamp(frame.timestampSeconds)}
-                      title={t("videos.captures.jumpTo", {
-                        timestamp: formatTimestamp(frame.timestampSeconds),
-                      })}
-                      className="block aspect-video w-full overflow-hidden bg-black cursor-pointer"
+              <>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+                  {visibleFrames.map((frame, index) => (
+                    <div
+                      key={frame.id}
+                      className="group overflow-hidden rounded-[5px] border border-[var(--border)] bg-[var(--surface)]"
                     >
-                      <img
-                        src={toAssetUrl(frame.thumbnailPath)}
-                        alt={frame.fileName}
-                        loading="lazy"
-                        className="h-full w-full object-contain transition-transform group-hover:scale-[1.02]"
-                      />
-                    </button>
-
-                    <div className="flex items-center justify-between gap-1 px-2 py-1.5">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 font-mono text-[11px] font-medium">
-                          <span>
-                            #{String(frame.sequenceNumber).padStart(3, "0")}
-                          </span>
-                          <span className="truncate text-[var(--muted-foreground)]">
-                            {formatTimestamp(frame.timestampSeconds)}
-                          </span>
-                        </div>
-                      </div>
-
                       <button
                         type="button"
-                        aria-label={t("videos.captures.removeFrame")}
-                        onClick={() => removeFrame(frame.id)}
-                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)] cursor-pointer"
+                        onClick={() => jumpToTimestamp(frame.timestampSeconds)}
+                        title={t("videos.captures.jumpTo", {
+                          timestamp: formatTimestamp(frame.timestampSeconds),
+                        })}
+                        className="block aspect-video w-full overflow-hidden bg-black cursor-pointer"
                       >
-                        <Trash2 className="h-3 w-3" />
+                        <img
+                          src={toAssetUrl(frame.thumbnailPath)}
+                          alt={frame.fileName}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-contain transition-transform group-hover:scale-[1.02]"
+                        />
                       </button>
+
+                      <div className="flex items-center justify-between gap-1 px-2 py-1.5">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 font-mono text-[11px] font-medium">
+                            <span>
+                              #{String(index + 1).padStart(3, "0")}
+                            </span>
+                            <span className="truncate text-[var(--muted-foreground)]">
+                              {formatTimestamp(frame.timestampSeconds)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          aria-label={t("videos.captures.removeFrame")}
+                          onClick={() => removeFrame(frame.id)}
+                          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)] cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
                     </div>
+                  ))}
+                </div>
+
+                {remainingFrames > 0 && (
+                  <div className="mt-3 flex justify-center">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setVisibleFrameLimit((prev) => prev + 24)}
+                    >
+                      {t("videos.captures.showMore", {
+                        remaining: remainingFrames,
+                      })}
+                    </Button>
                   </div>
-                ))}
-              </div>
+                )}
+              </>
             )}
           </section>
         </div>

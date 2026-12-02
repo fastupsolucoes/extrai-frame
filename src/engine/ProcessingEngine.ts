@@ -1,6 +1,10 @@
 import type {
   CapturedFrame,
   CaptureFrameRequest,
+  ExtractionEstimate,
+  ExtractionProgressEvent,
+  ExtractionRequest,
+  ExtractionResult,
   MediaToolsConfig,
   MediaToolsStatus,
   PlaybackSource,
@@ -24,6 +28,18 @@ export interface ProcessingEngine {
     request: CaptureFrameRequest,
     config?: MediaToolsConfig
   ): Promise<CapturedFrame>;
+  estimateExtraction(
+    request: ExtractionRequest,
+    config?: MediaToolsConfig
+  ): Promise<ExtractionEstimate>;
+  extractFrames(
+    request: ExtractionRequest,
+    config?: MediaToolsConfig
+  ): Promise<ExtractionResult>;
+  cancelExtraction(jobId: string): Promise<boolean>;
+  subscribeExtractionProgress(
+    onProgress: (event: ExtractionProgressEvent) => void
+  ): Promise<() => void>;
   toAssetUrl(filePath: string): string;
   subscribeFileDrop(
     onDrop: (paths: string[]) => void,

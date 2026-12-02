@@ -78,6 +78,68 @@ export type ExtractionMethod =
   | "manual"
   | "full";
 
+export type ExtractionMode = "full" | "interval" | "count" | "range";
+
+export type RangeSubMode = "interval" | "count" | "full";
+
+export type OutputImageFormat = "png" | "jpg" | "webp";
+
+export type ResolutionPreset = "original" | "p1080" | "p720" | "p480";
+
+export interface ExtractionRequest {
+  jobId: string;
+  videoId: string;
+  filePath: string;
+  mode: ExtractionMode;
+  intervalSeconds: number | null;
+  frameCount: number | null;
+  rangeStart: number | null;
+  rangeEnd: number | null;
+  rangeSubMode: RangeSubMode | null;
+  resolution: ResolutionPreset;
+  outputFormat: OutputImageFormat;
+  quality: number;
+}
+
+export interface ExtractionEstimate {
+  estimatedFrames: number;
+  estimatedDiskBytes: number;
+  effectiveDurationSeconds: number;
+  outputWidth: number;
+  outputHeight: number;
+  isHighVolume: boolean;
+  requiresConfirmation: boolean;
+}
+
+export type ExtractionPhase =
+  | "preparing"
+  | "extracting"
+  | "finalizing"
+  | "completed"
+  | "cancelled"
+  | "failed";
+
+export interface ExtractionProgressEvent {
+  jobId: string;
+  videoId: string;
+  phase: ExtractionPhase;
+  processedFrames: number;
+  estimatedTotalFrames: number;
+  percent: number;
+  elapsedMs: number;
+  estimatedRemainingMs: number | null;
+}
+
+export interface ExtractionResult {
+  jobId: string;
+  videoId: string;
+  frames: CapturedFrame[];
+  totalFrames: number;
+  totalDiskBytes: number;
+  elapsedMs: number;
+  cancelled: boolean;
+}
+
 export type ExtractionProfile =
   | "ui"
   | "bugs"

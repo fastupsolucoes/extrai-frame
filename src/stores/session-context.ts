@@ -1,5 +1,15 @@
 import { createContext, useContext } from "react";
-import type { CapturedFrame, VideoMetadata } from "@/engine";
+import type {
+  CapturedFrame,
+  ExtractionEstimate,
+  ExtractionMode,
+  ExtractionProgressEvent,
+  ExtractionResult,
+  OutputImageFormat,
+  RangeSubMode,
+  ResolutionPreset,
+  VideoMetadata,
+} from "@/engine";
 
 export interface SessionVideo {
   id: string;
@@ -19,6 +29,28 @@ export interface ImportErrorItem {
   reasonCode: string;
 }
 
+export interface ExtractionConfig {
+  mode: ExtractionMode;
+  intervalSeconds: number;
+  frameCount: number;
+  rangeSubMode: RangeSubMode;
+  resolution: ResolutionPreset;
+  outputFormat: OutputImageFormat;
+  quality: number;
+  preserveManual: boolean;
+}
+
+export interface ExtractionJobState {
+  running: boolean;
+  jobId: string | null;
+  videoId: string | null;
+  progress: ExtractionProgressEvent | null;
+  errorCode: string | null;
+  errorDetail: string | null;
+  cancelled: boolean;
+  lastResult: ExtractionResult | null;
+}
+
 export interface SessionContextValue {
   videos: SessionVideo[];
   activeVideoId: string | null;
@@ -29,6 +61,11 @@ export interface SessionContextValue {
   importing: boolean;
   capturing: boolean;
   isDraggingFiles: boolean;
+  extractionConfig: ExtractionConfig;
+  extractionEstimate: ExtractionEstimate | null;
+  estimating: boolean;
+  estimateError: string | null;
+  extractionJob: ExtractionJobState;
   pickAndImportVideos: () => Promise<void>;
   importVideoPaths: (paths: string[]) => Promise<void>;
   selectVideo: (videoId: string) => void;
@@ -44,6 +81,9 @@ export interface SessionContextValue {
   ) => Promise<CapturedFrame | null>;
   removeFrame: (frameId: string) => void;
   clearImportErrors: () => void;
+  updateExtractionConfig: (patch: Partial<ExtractionConfig>) => void;
+  startExtraction: () => Promise<ExtractionResult | null>;
+  cancelActiveExtraction: () => Promise<void>;
   toAssetUrl: (filePath: string) => string;
 }
 

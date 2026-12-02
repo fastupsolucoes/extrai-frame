@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { Upload } from "lucide-react";
+import { AlertTriangle, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { InspectorPanel } from "@/components/layout/InspectorPanel";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { StatusBar } from "@/components/layout/StatusBar";
 import { TopBar } from "@/components/layout/TopBar";
 import type { NavSection } from "@/components/layout/types";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   processingEngine,
@@ -15,6 +22,7 @@ import {
 import { HelpDialog } from "@/features/help/HelpDialog";
 import { SettingsView } from "@/features/settings/SettingsView";
 import { WorkspaceView } from "@/features/workspace/WorkspaceView";
+import { formatFileSize } from "@/lib/format";
 import { PreferencesProvider } from "@/stores/preferences";
 import { usePreferences } from "@/stores/preferences-context";
 import { SessionProvider } from "@/stores/session";
@@ -37,12 +45,16 @@ function AppShell({
     videos,
     frames,
     isDraggingFiles,
+    extractionEstimate,
+    extractionJob,
     pickAndImportVideos,
+    startExtraction,
   } = useSession();
 
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(true);
   const [helpOpen, setHelpOpen] = useState<boolean>(false);
+  const [confirmExtractOpen, setConfirmExtractOpen] = useState<boolean>(false);
   const [mediaStatus, setMediaStatus] = useState<MediaToolsStatus | null>(null);
   const [checkingMedia, setCheckingMedia] = useState<boolean>(false);
 
@@ -110,6 +122,21 @@ function AppShell({
     void pickAndImportVideos();
   };
 
+  const handleRequestStartExtraction = () => {
+    if (extractionEstimate?.requiresConfirmation) {
+      setConfirmExtractOpen(true);
+      return;
+    }
+    onSelectSection("extract");
+    void startExtraction();
+  };
+
+  const handleConfirmStartExtraction = () => {
+    setConfirmExtractOpen(false);
+    onSelectSection("extract");
+    void startExtraction();
+  };
+
   return (
     <TooltipProvider delayDuration={350}>
       <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-[var(--background)] text-[var(--foreground)]">
@@ -144,11 +171,17 @@ function AppShell({
               <WorkspaceView
                 section={activeSection}
                 onOpenSettings={() => onSelectSection("settings")}
+                onSelectSection={onSelectSection}
+                onRequestStartExtraction={handleRequestStartExtraction}
               />
             )}
           </main>
 
-          {inspectorOpen && activeSection !== "settings" && <InspectorPanel />}
+          {inspectorOpen && activeSection !== "settings" && (
+            <InspectorPanel
+              onRequestStartExtraction={handleRequestStartExtraction}
+            />
+          )}
         </div>
 
         <StatusBar
@@ -156,10 +189,54 @@ function AppShell({
           checkingMedia={checkingMedia}
           videosCount={videos.length}
           framesCount={frames.length}
+          extractionRunning={extractionJob.running}
+          extractionProgress={extractionJob.progress}
           onClickMediaStatus={() => onSelectSection("settings")}
+          onClickExtractionStatus={() => onSelectSection("extract")}
         />
 
         <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
+
+        {/* Confirmation Dialog for Full / High-Volume Extraction */}
+        <Dialog open={confirmExtractOpen} onOpenChange={setConfirmExtractOpen}>
+          <DialogContent closeLabel={t("extraction.confirm.cancel")}>
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-warn)]" />
+              <div>
+                <DialogTitle>{t("extraction.confirm.title")}</DialogTitle>
+                <DialogDescription>
+                  {t("extraction.confirm.description", {
+                    frames: extractionEstimate?.estimatedFrames ?? 0,
+                    size: formatFileSize(
+                      extractionEstimate?.estimatedDiskBytes ?? 0
+                    ),
+                  })}
+                </DialogDescription>
+              </div>
+            </div>
+
+            <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+              {t("extraction.confirm.fullDetail")}
+            </p>
+
+            <div className="mt-4 flex justify-end gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirmExtractOpen(false)}
+              >
+                {t("extraction.confirm.cancel")}
+              </Button>
+              <Button
+                variant="default"
+                size="sm"
+                onClick={handleConfirmStartExtraction}
+              >
+                {t("extraction.confirm.proceed")}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         {isDraggingFiles && (
           <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/60">

@@ -44,3 +44,14 @@ export function formatFps(fps: number): string {
   const rounded = Math.round(fps * 100) / 100;
   return `${rounded} fps`;
 }
+
+export function formatElapsedMs(ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) {
+    return "00:00";
+  }
+  if (ms < 1000) {
+    return `${Math.round(ms)} ms`;
+  }
+  const totalSeconds = Math.round(ms / 1000);
+  return formatDurationShort(totalSeconds);
+}

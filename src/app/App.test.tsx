@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "@/app/App";
 import type {
   CapturedFrame,
+  ExtractionEstimate,
+  ExtractionResult,
   MediaToolsStatus,
   ProcessingEngine,
   VideoMetadata,
@@ -77,13 +79,63 @@ function createTestEngine(
         timestampSeconds: req.timestampSeconds,
       })
     ),
+    estimateExtraction: vi.fn().mockImplementation((req): Promise<ExtractionEstimate> => {
+      const isFull = req.mode === "full";
+      return Promise.resolve({
+        estimatedFrames: isFull ? 1110 : 19,
+        estimatedDiskBytes: isFull ? 950_000_000 : 18_000_000,
+        effectiveDurationSeconds: 18.5,
+        outputWidth: 1920,
+        outputHeight: 1080,
+        isHighVolume: isFull,
+        requiresConfirmation: isFull,
+      });
+    }),
+    extractFrames: vi.fn().mockImplementation((req): Promise<ExtractionResult> =>
+      Promise.resolve({
+        jobId: req.jobId,
+        videoId: req.videoId,
+        frames: [
+          {
+            id: "ext-1",
+            videoId: req.videoId,
+            sequenceNumber: 1,
+            timestampSeconds: 0.5,
+            fileName: "frame_0001_00-00-00-500.png",
+            filePath: "C:\\temp\\frame_0001.png",
+            thumbnailPath: "C:\\temp\\thumb_0001.jpg",
+            width: 1920,
+            height: 1080,
+            source: req.mode,
+          },
+          {
+            id: "ext-2",
+            videoId: req.videoId,
+            sequenceNumber: 2,
+            timestampSeconds: 1.5,
+            fileName: "frame_0002_00-00-01-500.png",
+            filePath: "C:\\temp\\frame_0002.png",
+            thumbnailPath: "C:\\temp\\thumb_0002.jpg",
+            width: 1920,
+            height: 1080,
+            source: req.mode,
+          },
+        ],
+        totalFrames: 2,
+        totalDiskBytes: 240_000,
+        elapsedMs: 320,
+        cancelled: false,
+      })
+    ),
+    cancelExtraction: vi.fn().mockResolvedValue(true),
+    subscribeExtractionProgress: vi.fn().mockResolvedValue(() => {}),
     toAssetUrl: vi.fn((path: string) => `asset://localhost/${path}`),
     subscribeFileDrop: vi.fn().mockResolvedValue(() => {}),
     ...overrides,
   };
 }
 
-describe("App foundation and Stage 2 workflow", () => {
+describe("App foundation, Stage 2, and Stage 3 extraction workflow", () => {
   beforeEach(async () => {
     await setInterfaceLanguage("pt-BR");
   });
@@ -171,5 +223,45 @@ describe("App foundation and Stage 2 workflow", () => {
 
     expect(await screen.findByText("#001")).toBeInTheDocument();
     expect(screen.getByText("1 frames")).toBeInTheDocument();
+  });
+
+  it("requires confirmation for full extraction and runs asynchronous extraction with results", async () => {
+    const user = userEvent.setup();
+    const engine = createTestEngine();
+    render(<App engine={engine} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("FFmpeg e FFprobe prontos")).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: "Selecionar vídeos" }));
+    expect(
+      await screen.findByText("Informações técnicas")
+    ).toBeInTheDocument();
+
+    // Switch to full extraction in inspector
+    const methodSelect = screen.getByLabelText("Método de extração");
+    await user.selectOptions(methodSelect, "full");
+
+    await waitFor(() => {
+      expect(screen.getByText("1110")).toBeInTheDocument();
+    });
+
+    // Clicking extract opens high-volume confirmation dialog first
+    const extractButtons = screen.getAllByRole("button", {
+      name: "Extrair frames",
+    });
+    await user.click(extractButtons[extractButtons.length - 1]!);
+
+    expect(
+      await screen.findByText("Confirmar extração de alto volume")
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Iniciar extração" }));
+
+    expect(
+      await screen.findByText("Extração concluída")
+    ).toBeInTheDocument();
+    expect(screen.getByText("2 frames")).toBeInTheDocument();
   });
 });

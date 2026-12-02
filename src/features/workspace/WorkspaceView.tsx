@@ -1,20 +1,34 @@
 import { useTranslation } from "react-i18next";
 import type { NavSection } from "@/components/layout/types";
+import { ExtractionWorkspace } from "@/features/extraction/ExtractionWorkspace";
 import { VideosWorkspace } from "@/features/videos/VideosWorkspace";
 
 interface WorkspaceViewProps {
   section: Exclude<NavSection, "settings">;
   onOpenSettings: () => void;
+  onSelectSection: (section: NavSection) => void;
+  onRequestStartExtraction: () => void;
 }
 
 export function WorkspaceView({
   section,
   onOpenSettings,
+  onSelectSection,
+  onRequestStartExtraction,
 }: WorkspaceViewProps) {
   const { t } = useTranslation();
 
   if (section === "videos") {
     return <VideosWorkspace onOpenSettings={onOpenSettings} />;
+  }
+
+  if (section === "extract") {
+    return (
+      <ExtractionWorkspace
+        onGoToVideos={() => onSelectSection("videos")}
+        onRequestStartExtraction={onRequestStartExtraction}
+      />
+    );
   }
 
   return (

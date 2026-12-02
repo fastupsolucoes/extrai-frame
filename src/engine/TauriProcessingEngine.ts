@@ -1,4 +1,5 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { getRuntimeKind, isTauriRuntime } from "@/engine/environment";
@@ -7,12 +8,18 @@ import {
   SUPPORTED_VIDEO_EXTENSIONS,
   type CapturedFrame,
   type CaptureFrameRequest,
+  type ExtractionEstimate,
+  type ExtractionProgressEvent,
+  type ExtractionRequest,
+  type ExtractionResult,
   type MediaToolsConfig,
   type MediaToolsStatus,
   type PlaybackSource,
   type RuntimeKind,
   type VideoMetadata,
 } from "@/engine/types";
+
+const EXTRACTION_PROGRESS_EVENT = "extraction://progress";
 
 function browserUnavailableStatus(): MediaToolsStatus {
   const unavailable = {
@@ -122,6 +129,59 @@ export class TauriProcessingEngine implements ProcessingEngine {
       request,
       config: normalizeConfig(config),
     });
+  }
+
+  async estimateExtraction(
+    request: ExtractionRequest,
+    config?: MediaToolsConfig
+  ): Promise<ExtractionEstimate> {
+    if (!isTauriRuntime()) {
+      throw new Error("DESKTOP_RUNTIME_REQUIRED");
+    }
+
+    return invoke<ExtractionEstimate>("estimate_extraction", {
+      request,
+      config: normalizeConfig(config),
+    });
+  }
+
+  async extractFrames(
+    request: ExtractionRequest,
+    config?: MediaToolsConfig
+  ): Promise<ExtractionResult> {
+    if (!isTauriRuntime()) {
+      throw new Error("DESKTOP_RUNTIME_REQUIRED");
+    }
+
+    return invoke<ExtractionResult>("extract_frames", {
+      request,
+      config: normalizeConfig(config),
+    });
+  }
+
+  async cancelExtraction(jobId: string): Promise<boolean> {
+    if (!isTauriRuntime()) {
+      return false;
+    }
+
+    return invoke<boolean>("cancel_extraction", { jobId });
+  }
+
+  async subscribeExtractionProgress(
+    onProgress: (event: ExtractionProgressEvent) => void
+  ): Promise<() => void> {
+    if (!isTauriRuntime()) {
+      return () => {};
+    }
+
+    const unlisten = await listen<ExtractionProgressEvent>(
+      EXTRACTION_PROGRESS_EVENT,
+      (event) => {
+        onProgress(event.payload);
+      }
+    );
+
+    return unlisten;
   }
 
   toAssetUrl(filePath: string): string {

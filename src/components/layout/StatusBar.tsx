@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Separator } from "@/components/ui/separator";
-import type { MediaToolsStatus } from "@/engine";
+import type { ExtractionProgressEvent, MediaToolsStatus } from "@/engine";
 import { usePreferences } from "@/stores/preferences-context";
 
 interface StatusBarProps {
@@ -8,7 +8,10 @@ interface StatusBarProps {
   checkingMedia: boolean;
   videosCount: number;
   framesCount: number;
+  extractionRunning: boolean;
+  extractionProgress: ExtractionProgressEvent | null;
   onClickMediaStatus: () => void;
+  onClickExtractionStatus: () => void;
 }
 
 export function StatusBar({
@@ -16,7 +19,10 @@ export function StatusBar({
   checkingMedia,
   videosCount,
   framesCount,
+  extractionRunning,
+  extractionProgress,
   onClickMediaStatus,
+  onClickExtractionStatus,
 }: StatusBarProps) {
   const { t } = useTranslation();
   const { preferences } = usePreferences();
@@ -56,6 +62,31 @@ export function StatusBar({
             ? t("statusbar.runtimeDesktop")
             : t("statusbar.runtimeBrowser")}
         </span>
+
+        {extractionRunning && extractionProgress && (
+          <>
+            <Separator orientation="vertical" className="h-3" />
+            <button
+              type="button"
+              onClick={onClickExtractionStatus}
+              className="inline-flex items-center gap-2 font-mono text-[var(--foreground)] hover:underline cursor-pointer"
+            >
+              <span>
+                {t("statusbar.extractingStatus", {
+                  processed: extractionProgress.processedFrames,
+                  total: extractionProgress.estimatedTotalFrames,
+                  percent: Math.round(extractionProgress.percent),
+                })}
+              </span>
+              <span className="inline-block h-1.5 w-16 overflow-hidden rounded-[2px] bg-[var(--border-strong)]">
+                <span
+                  className="block h-full bg-[var(--primary)]"
+                  style={{ width: `${Math.round(extractionProgress.percent)}%` }}
+                />
+              </span>
+            </button>
+          </>
+        )}
       </div>
 
       <div className="flex items-center gap-2.5 font-mono">

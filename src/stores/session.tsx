@@ -8,16 +8,43 @@ import React, {
 import { useTranslation } from "react-i18next";
 import type {
   CapturedFrame,
+  ExtractionEstimate,
+  ExtractionRequest,
+  ExtractionResult,
   MediaToolsConfig,
   ProcessingEngine,
 } from "@/engine";
 import { usePreferences } from "@/stores/preferences-context";
 import {
   SessionContext,
+  type ExtractionConfig,
+  type ExtractionJobState,
   type ImportErrorItem,
   type SessionContextValue,
   type SessionVideo,
 } from "@/stores/session-context";
+
+const DEFAULT_EXTRACTION_CONFIG: ExtractionConfig = {
+  mode: "interval",
+  intervalSeconds: 1,
+  frameCount: 20,
+  rangeSubMode: "interval",
+  resolution: "original",
+  outputFormat: "png",
+  quality: 90,
+  preserveManual: true,
+};
+
+const INITIAL_JOB_STATE: ExtractionJobState = {
+  running: false,
+  jobId: null,
+  videoId: null,
+  progress: null,
+  errorCode: null,
+  errorDetail: null,
+  cancelled: false,
+  lastResult: null,
+};
 
 function extractFileName(filePath: string): string {
   const parts = filePath.split(/[/\\]/);
@@ -34,6 +61,10 @@ function classifyErrorCode(error: unknown): string {
   if (message.includes("DESKTOP_RUNTIME_REQUIRED")) return "desktopRequired";
   if (message.includes("FFPROBE_EXECUTION_FAILED")) return "corruptedFile";
   if (message.includes("PROXY_GENERATION_FAILED")) return "proxyFailed";
+  if (message.includes("INVALID_TIME_RANGE")) return "invalidRange";
+  if (message.includes("INVALID_INTERVAL")) return "invalidInterval";
+  if (message.includes("INVALID_FRAME_COUNT")) return "invalidFrameCount";
+  if (message.includes("EXTRACTION_FAILED")) return "extractionFailed";
   return "genericImportError";
 }
 
@@ -45,6 +76,34 @@ function nextId(prefix: string): string {
     return `${prefix}_${crypto.randomUUID()}`;
   }
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function buildExtractionRequest(
+  jobId: string,
+  video: SessionVideo,
+  config: ExtractionConfig
+): ExtractionRequest {
+  const rangeStart =
+    config.mode === "range" ? (video.rangeStart ?? 0) : null;
+  const rangeEnd =
+    config.mode === "range"
+      ? (video.rangeEnd ?? video.metadata.durationSeconds)
+      : null;
+
+  return {
+    jobId,
+    videoId: video.id,
+    filePath: video.metadata.filePath,
+    mode: config.mode,
+    intervalSeconds: config.intervalSeconds,
+    frameCount: config.frameCount,
+    rangeStart,
+    rangeEnd,
+    rangeSubMode: config.mode === "range" ? config.rangeSubMode : null,
+    resolution: config.resolution,
+    outputFormat: config.outputFormat,
+    quality: config.quality,
+  };
 }
 
 export function SessionProvider({
@@ -66,11 +125,23 @@ export function SessionProvider({
   const [capturing, setCapturing] = useState<boolean>(false);
   const [isDraggingFiles, setIsDraggingFiles] = useState<boolean>(false);
 
+  const [extractionConfig, setExtractionConfig] = useState<ExtractionConfig>(
+    DEFAULT_EXTRACTION_CONFIG
+  );
+  const [extractionEstimate, setExtractionEstimate] =
+    useState<ExtractionEstimate | null>(null);
+  const [estimating, setEstimating] = useState<boolean>(false);
+  const [estimateError, setEstimateError] = useState<string | null>(null);
+  const [extractionJob, setExtractionJob] =
+    useState<ExtractionJobState>(INITIAL_JOB_STATE);
+
   const videosRef = useRef<SessionVideo[]>([]);
   videosRef.current = videos;
 
   const framesRef = useRef<CapturedFrame[]>([]);
   framesRef.current = frames;
+
+  const activeJobIdRef = useRef<string | null>(null);
 
   const mediaConfig = useMemo<MediaToolsConfig>(
     () => ({
@@ -79,6 +150,91 @@ export function SessionProvider({
     }),
     [preferences.customFfmpegPath, preferences.customFfprobePath]
   );
+
+  const activeVideo = useMemo(
+    () => videos.find((v) => v.id === activeVideoId) ?? null,
+    [videos, activeVideoId]
+  );
+
+  // Subscribe to real-time extraction progress events from Rust
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | undefined;
+
+    void engine
+      .subscribeExtractionProgress((event) => {
+        if (!active) return;
+        if (
+          activeJobIdRef.current &&
+          event.jobId !== activeJobIdRef.current
+        ) {
+          return;
+        }
+        setExtractionJob((prev) => ({
+          ...prev,
+          progress: event,
+        }));
+      })
+      .then((fn) => {
+        if (!active) {
+          fn();
+        } else {
+          unlisten = fn;
+        }
+      });
+
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [engine]);
+
+  // Automatically compute pre-extraction estimate whenever active video or config changes
+  useEffect(() => {
+    if (!activeVideo) {
+      setExtractionEstimate(null);
+      setEstimateError(null);
+      setEstimating(false);
+      return;
+    }
+
+    let cancelled = false;
+    setEstimating(true);
+    setEstimateError(null);
+
+    const request = buildExtractionRequest(
+      "estimate",
+      activeVideo,
+      extractionConfig
+    );
+
+    const timer = window.setTimeout(() => {
+      void engine
+        .estimateExtraction(request, mediaConfig)
+        .then((est) => {
+          if (!cancelled) {
+            setExtractionEstimate(est);
+            setEstimateError(null);
+          }
+        })
+        .catch((err) => {
+          if (!cancelled) {
+            setExtractionEstimate(null);
+            setEstimateError(classifyErrorCode(err));
+          }
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setEstimating(false);
+          }
+        });
+    }, 120);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [activeVideo, engine, extractionConfig, mediaConfig]);
 
   const preparePlaybackForVideo = useCallback(
     async (videoId: string, filePath: string) => {
@@ -260,9 +416,7 @@ export function SessionProvider({
     (videoId: string, rangeStart: number | null, rangeEnd: number | null) => {
       setVideos((prev) =>
         prev.map((item) =>
-          item.id === videoId
-            ? { ...item, rangeStart, rangeEnd }
-            : item
+          item.id === videoId ? { ...item, rangeStart, rangeEnd } : item
         )
       );
     },
@@ -331,16 +485,113 @@ export function SessionProvider({
     setImportErrors([]);
   }, []);
 
-  const activeVideo = useMemo(
-    () => videos.find((v) => v.id === activeVideoId) ?? null,
-    [videos, activeVideoId]
+  const updateExtractionConfig = useCallback(
+    (patch: Partial<ExtractionConfig>) => {
+      setExtractionConfig((prev) => ({ ...prev, ...patch }));
+    },
+    []
   );
+
+  const startExtraction = useCallback(async (): Promise<ExtractionResult | null> => {
+    if (!activeVideo) return null;
+
+    const jobId = nextId("job");
+    activeJobIdRef.current = jobId;
+    const request = buildExtractionRequest(jobId, activeVideo, extractionConfig);
+
+    setExtractionJob({
+      running: true,
+      jobId,
+      videoId: activeVideo.id,
+      progress: {
+        jobId,
+        videoId: activeVideo.id,
+        phase: "preparing",
+        processedFrames: 0,
+        estimatedTotalFrames: extractionEstimate?.estimatedFrames ?? 1,
+        percent: 0,
+        elapsedMs: 0,
+        estimatedRemainingMs: null,
+      },
+      errorCode: null,
+      errorDetail: null,
+      cancelled: false,
+      lastResult: null,
+    });
+
+    try {
+      const result = await engine.extractFrames(request, mediaConfig);
+
+      if (result.cancelled) {
+        setExtractionJob((prev) => ({
+          ...prev,
+          running: false,
+          cancelled: true,
+          lastResult: null,
+        }));
+        return result;
+      }
+
+      setFrames((prev) => {
+        const otherVideos = prev.filter((f) => f.videoId !== activeVideo.id);
+        const preservedManual = extractionConfig.preserveManual
+          ? prev.filter(
+              (f) => f.videoId === activeVideo.id && f.source === "manual"
+            )
+          : [];
+        const combinedForVideo = [...preservedManual, ...result.frames].sort(
+          (a, b) =>
+            a.timestampSeconds - b.timestampSeconds ||
+            a.sequenceNumber - b.sequenceNumber
+        );
+        return [...otherVideos, ...combinedForVideo];
+      });
+
+      setExtractionJob((prev) => ({
+        ...prev,
+        running: false,
+        cancelled: false,
+        lastResult: result,
+        progress: prev.progress
+          ? {
+              ...prev.progress,
+              phase: "completed",
+              processedFrames: result.totalFrames,
+              estimatedTotalFrames: result.totalFrames,
+              percent: 100,
+              elapsedMs: result.elapsedMs,
+              estimatedRemainingMs: 0,
+            }
+          : null,
+      }));
+
+      return result;
+    } catch (err) {
+      const errorCode = classifyErrorCode(err);
+      const errorDetail = err instanceof Error ? err.message : String(err);
+      setExtractionJob((prev) => ({
+        ...prev,
+        running: false,
+        errorCode,
+        errorDetail,
+      }));
+      return null;
+    } finally {
+      if (activeJobIdRef.current === jobId) {
+        activeJobIdRef.current = null;
+      }
+    }
+  }, [activeVideo, engine, extractionConfig, extractionEstimate, mediaConfig]);
+
+  const cancelActiveExtraction = useCallback(async () => {
+    const jobId = activeJobIdRef.current;
+    if (!jobId) return;
+    await engine.cancelExtraction(jobId);
+  }, [engine]);
 
   const activeVideoFrames = useMemo(
     () =>
-      activeVideoId
-        ? frames.filter((f) => f.videoId === activeVideoId)
-        : [],
+      activeVideoId ? frames.filter((f) => f.videoId === activeVideoId) : [],
     [frames, activeVideoId]
   );
 
@@ -360,6 +611,11 @@ export function SessionProvider({
       importing,
       capturing,
       isDraggingFiles,
+      extractionConfig,
+      extractionEstimate,
+      estimating,
+      estimateError,
+      extractionJob,
       pickAndImportVideos,
       importVideoPaths,
       selectVideo,
@@ -368,6 +624,9 @@ export function SessionProvider({
       captureFrameAt,
       removeFrame,
       clearImportErrors,
+      updateExtractionConfig,
+      startExtraction,
+      cancelActiveExtraction,
       toAssetUrl,
     }),
     [
@@ -380,6 +639,11 @@ export function SessionProvider({
       importing,
       capturing,
       isDraggingFiles,
+      extractionConfig,
+      extractionEstimate,
+      estimating,
+      estimateError,
+      extractionJob,
       pickAndImportVideos,
       importVideoPaths,
       selectVideo,
@@ -388,6 +652,9 @@ export function SessionProvider({
       captureFrameAt,
       removeFrame,
       clearImportErrors,
+      updateExtractionConfig,
+      startExtraction,
+      cancelActiveExtraction,
       toAssetUrl,
     ]
   );
