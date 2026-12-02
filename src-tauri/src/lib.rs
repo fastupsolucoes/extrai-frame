@@ -35,6 +35,8 @@ pub fn run() {
             commands::media::extract_frames,
             commands::media::cancel_extraction,
             commands::media::export_ai_context,
+            commands::media::export_mosaic,
+            commands::media::export_conventional,
             commands::media::cleanup_session
         ])
         .build(tauri::generate_context!())

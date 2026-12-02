@@ -397,6 +397,8 @@ pub struct ContextExportRequest {
     pub resolution: ResolutionPreset,
     pub output_format: OutputImageFormat,
     pub quality: u8,
+    #[serde(default)]
+    pub include_mosaic: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -404,6 +406,93 @@ pub struct ContextExportRequest {
 pub struct ContextExportResult {
     pub output_path: String,
     pub kind: ContextExportKind,
+    pub exported_frames: u32,
+    pub total_bytes: u64,
+    pub files_written: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum MosaicExportKind {
+    SingleImage,
+    Folder,
+    Zip,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MosaicExportRequest {
+    pub kind: MosaicExportKind,
+    pub destination_path: String,
+    pub overwrite: bool,
+    pub title: String,
+    pub language: String,
+    pub columns: u32,
+    pub max_images_per_sheet: u32,
+    pub cell_width: u32,
+    pub spacing: u32,
+    pub margin: u32,
+    pub background_hex: String,
+    pub show_header: bool,
+    pub show_numbers: bool,
+    pub show_timestamps: bool,
+    pub show_descriptions: bool,
+    pub output_format: OutputImageFormat,
+    pub quality: u8,
+    pub frames: Vec<ContextFrameInput>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct MosaicExportResult {
+    pub output_path: String,
+    pub kind: MosaicExportKind,
+    pub sheets_generated: u32,
+    pub exported_frames: u32,
+    pub sheet_width: u32,
+    pub sheet_height: u32,
+    pub total_bytes: u64,
+    pub files_written: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum ConventionalExportKind {
+    ImagesFolder,
+    ImagesZip,
+    PdfDocument,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum PdfLayoutMode {
+    OnePerPageLandscape,
+    TwoPerPagePortrait,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConventionalExportRequest {
+    pub kind: ConventionalExportKind,
+    pub destination_path: String,
+    pub overwrite: bool,
+    pub language: String,
+    pub title: String,
+    pub naming_pattern: String,
+    pub prefix: String,
+    pub resolution: ResolutionPreset,
+    pub output_format: OutputImageFormat,
+    pub quality: u8,
+    pub pdf_layout: PdfLayoutMode,
+    pub video: ContextVideoSummary,
+    pub frames: Vec<ContextFrameInput>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ConventionalExportResult {
+    pub output_path: String,
+    pub kind: ConventionalExportKind,
     pub exported_frames: u32,
     pub total_bytes: u64,
     pub files_written: Vec<String>,

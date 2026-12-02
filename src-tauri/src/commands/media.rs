@@ -2,11 +2,14 @@ use std::path::Path;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::engine::jobs::ExtractionJobRegistry;
-use crate::engine::{capture, context_export, extract, ffmpeg, playback, probe};
+use crate::engine::{
+    capture, context_export, conventional_export, extract, ffmpeg, mosaic, playback, probe,
+};
 use crate::types::{
     CaptureFrameRequest, CapturedFrame, ContextExportRequest, ContextExportResult,
-    ExtractionEstimate, ExtractionRequest, ExtractionResult, MediaToolsCheckResult,
-    MediaToolsConfig, PlaybackSource, VideoMetadata,
+    ConventionalExportRequest, ConventionalExportResult, ExtractionEstimate, ExtractionRequest,
+    ExtractionResult, MediaToolsCheckResult, MediaToolsConfig, MosaicExportRequest,
+    MosaicExportResult, PlaybackSource, VideoMetadata,
 };
 use crate::workspace::session::SessionManager;
 
@@ -164,6 +167,32 @@ pub async fn export_ai_context(
     let resolved_config = config.unwrap_or_default();
     tauri::async_runtime::spawn_blocking(move || {
         context_export::export_ai_context(&request, &resolved_config)
+    })
+    .await
+    .map_err(|e| format!("TASK_JOIN_ERROR:{e}"))?
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn export_mosaic(
+    request: MosaicExportRequest,
+    config: Option<MediaToolsConfig>,
+) -> Result<MosaicExportResult, String> {
+    let resolved_config = config.unwrap_or_default();
+    tauri::async_runtime::spawn_blocking(move || mosaic::export_mosaic(&request, &resolved_config))
+        .await
+        .map_err(|e| format!("TASK_JOIN_ERROR:{e}"))?
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn export_conventional(
+    request: ConventionalExportRequest,
+    config: Option<MediaToolsConfig>,
+) -> Result<ConventionalExportResult, String> {
+    let resolved_config = config.unwrap_or_default();
+    tauri::async_runtime::spawn_blocking(move || {
+        conventional_export::export_conventional(&request, &resolved_config)
     })
     .await
     .map_err(|e| format!("TASK_JOIN_ERROR:{e}"))?

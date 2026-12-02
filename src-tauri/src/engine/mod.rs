@@ -1,8 +1,12 @@
+pub mod bitmap_font;
 pub mod capture;
 pub mod context_export;
+pub mod conventional_export;
 pub mod extract;
 pub mod ffmpeg;
 pub mod jobs;
+pub mod mosaic;
+pub mod pdf_export;
 pub mod playback;
 pub mod probe;
 pub mod smart_vision;

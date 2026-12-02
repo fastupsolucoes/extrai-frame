@@ -8,6 +8,7 @@ use zip::{CompressionMethod, ZipWriter};
 
 use crate::engine::extract::compute_output_dimensions;
 use crate::engine::ffmpeg::{create_secure_command, resolve_binary};
+use crate::engine::mosaic::render_ai_context_mosaic_jpeg;
 use crate::types::{
     ChangeReason, ContextExportKind, ContextExportRequest, ContextExportResult, ContextFrameInput,
     FrameSource, MediaToolsConfig, OutputImageFormat, ResolutionPreset,
@@ -739,6 +740,19 @@ pub fn export_ai_context(
                 files_written.push(entry.relative_path.clone());
             }
 
+            if request.include_mosaic {
+                if let Ok(mosaic_bytes) = render_ai_context_mosaic_jpeg(
+                    &request.frames,
+                    &request.title,
+                    &request.language,
+                    request.quality,
+                ) {
+                    fs::write(package_dir.join("mosaico.jpg"), &mosaic_bytes)?;
+                    total_bytes = total_bytes.saturating_add(mosaic_bytes.len() as u64);
+                    files_written.push("mosaico.jpg".to_string());
+                }
+            }
+
             Ok(ContextExportResult {
                 output_path: package_dir.to_string_lossy().to_string(),
                 kind: ContextExportKind::Folder,
@@ -812,6 +826,20 @@ pub fn export_ai_context(
                     files_written.push(entry.relative_path.clone());
                 }
 
+                if request.include_mosaic {
+                    if let Ok(mosaic_bytes) = render_ai_context_mosaic_jpeg(
+                        &request.frames,
+                        &request.title,
+                        &request.language,
+                        request.quality,
+                    ) {
+                        let archive_entry = format!("{folder_slug}/mosaico.jpg");
+                        writer.start_file(&archive_entry, image_opts)?;
+                        writer.write_all(&mosaic_bytes)?;
+                        files_written.push("mosaico.jpg".to_string());
+                    }
+                }
+
                 writer.finish()?;
                 let total_bytes = fs::metadata(&zip_path)?.len();
                 Ok(ContextExportResult {
@@ -878,6 +906,7 @@ mod tests {
             resolution: ResolutionPreset::Original,
             output_format: OutputImageFormat::Png,
             quality: 90,
+            include_mosaic: false,
         }
     }
 
