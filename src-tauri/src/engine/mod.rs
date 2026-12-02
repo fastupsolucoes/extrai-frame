@@ -9,4 +9,5 @@ pub mod mosaic;
 pub mod pdf_export;
 pub mod playback;
 pub mod probe;
+pub mod screen_capture;
 pub mod smart_vision;

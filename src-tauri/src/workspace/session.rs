@@ -17,6 +17,7 @@ pub struct SessionManager {
     frames_dir: PathBuf,
     thumbs_dir: PathBuf,
     jobs_dir: PathBuf,
+    recordings_dir: PathBuf,
 }
 
 impl SessionManager {
@@ -31,11 +32,13 @@ impl SessionManager {
         let frames_dir = root_dir.join("frames");
         let thumbs_dir = root_dir.join("thumbs");
         let jobs_dir = root_dir.join("jobs");
+        let recordings_dir = root_dir.join("recordings");
 
         fs::create_dir_all(&proxies_dir)?;
         fs::create_dir_all(&frames_dir)?;
         fs::create_dir_all(&thumbs_dir)?;
         fs::create_dir_all(&jobs_dir)?;
+        fs::create_dir_all(&recordings_dir)?;
 
         Ok(Self {
             session_id,
@@ -44,6 +47,7 @@ impl SessionManager {
             frames_dir,
             thumbs_dir,
             jobs_dir,
+            recordings_dir,
         })
     }
 
@@ -69,6 +73,10 @@ impl SessionManager {
 
     pub fn jobs_dir(&self) -> &Path {
         &self.jobs_dir
+    }
+
+    pub fn recordings_dir(&self) -> &Path {
+        &self.recordings_dir
     }
 
     pub fn create_job_dirs(

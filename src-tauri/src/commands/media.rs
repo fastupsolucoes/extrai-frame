@@ -2,14 +2,18 @@ use std::path::Path;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::engine::jobs::ExtractionJobRegistry;
+use crate::engine::screen_capture::ScreenRecorderManager;
 use crate::engine::{
     capture, context_export, conventional_export, extract, ffmpeg, mosaic, playback, probe,
+    screen_capture,
 };
 use crate::types::{
     CaptureFrameRequest, CapturedFrame, ContextExportRequest, ContextExportResult,
-    ConventionalExportRequest, ConventionalExportResult, ExtractionEstimate, ExtractionRequest,
-    ExtractionResult, MediaToolsCheckResult, MediaToolsConfig, MosaicExportRequest,
-    MosaicExportResult, PlaybackSource, VideoMetadata,
+    ConventionalExportRequest, ConventionalExportResult, DesktopPreviewSnapshot,
+    ExtractionEstimate, ExtractionRequest, ExtractionResult, MediaToolsCheckResult,
+    MediaToolsConfig, MosaicExportRequest, MosaicExportResult, PlaybackSource,
+    ScreenCaptureSources, ScreenRecordingRequest, ScreenRecordingResult, ScreenRecordingStatus,
+    VideoMetadata,
 };
 use crate::workspace::session::SessionManager;
 
@@ -200,10 +204,112 @@ pub async fn export_conventional(
 }
 
 #[tauri::command]
+pub async fn list_capture_sources() -> Result<ScreenCaptureSources, String> {
+    tauri::async_runtime::spawn_blocking(screen_capture::list_capture_sources)
+        .await
+        .map_err(|e| format!("TASK_JOIN_ERROR:{e}"))
+}
+
+#[tauri::command]
+pub async fn capture_desktop_preview(
+    app: AppHandle,
+    session: State<'_, SessionManager>,
+    config: Option<MediaToolsConfig>,
+) -> Result<DesktopPreviewSnapshot, String> {
+    let resolved_config = config.unwrap_or_default();
+    let session_clone = session.inner().clone();
+    let snapshot = tauri::async_runtime::spawn_blocking(move || {
+        screen_capture::capture_desktop_preview(&session_clone, &resolved_config)
+    })
+    .await
+    .map_err(|e| format!("TASK_JOIN_ERROR:{e}"))?
+    .map_err(|e| e.to_string())?;
+
+    allow_file_in_asset_scope(&app, &snapshot.file_path);
+    Ok(snapshot)
+}
+
+#[tauri::command]
+pub async fn start_screen_recording(
+    recorder: State<'_, ScreenRecorderManager>,
+    session: State<'_, SessionManager>,
+    request: ScreenRecordingRequest,
+    config: Option<MediaToolsConfig>,
+) -> Result<ScreenRecordingStatus, String> {
+    let resolved_config = config.unwrap_or_default();
+    let recorder_clone = recorder.inner().clone();
+    let session_clone = session.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        recorder_clone.start(&request, &session_clone, &resolved_config)
+    })
+    .await
+    .map_err(|e| format!("TASK_JOIN_ERROR:{e}"))?
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn pause_screen_recording(
+    recorder: State<'_, ScreenRecorderManager>,
+) -> Result<ScreenRecordingStatus, String> {
+    let recorder_clone = recorder.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || recorder_clone.pause())
+        .await
+        .map_err(|e| format!("TASK_JOIN_ERROR:{e}"))?
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn resume_screen_recording(
+    recorder: State<'_, ScreenRecorderManager>,
+) -> Result<ScreenRecordingStatus, String> {
+    let recorder_clone = recorder.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || recorder_clone.resume())
+        .await
+        .map_err(|e| format!("TASK_JOIN_ERROR:{e}"))?
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn stop_screen_recording(
+    app: AppHandle,
+    recorder: State<'_, ScreenRecorderManager>,
+    session: State<'_, SessionManager>,
+) -> Result<ScreenRecordingResult, String> {
+    let recorder_clone = recorder.inner().clone();
+    let session_clone = session.inner().clone();
+    let result = tauri::async_runtime::spawn_blocking(move || recorder_clone.stop(&session_clone))
+        .await
+        .map_err(|e| format!("TASK_JOIN_ERROR:{e}"))?
+        .map_err(|e| e.to_string())?;
+
+    allow_file_in_asset_scope(&app, &result.file_path);
+    Ok(result)
+}
+
+#[tauri::command]
+pub async fn cancel_screen_recording(
+    recorder: State<'_, ScreenRecorderManager>,
+) -> Result<(), String> {
+    let recorder_clone = recorder.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || recorder_clone.cancel())
+        .await
+        .map_err(|e| format!("TASK_JOIN_ERROR:{e}"))
+}
+
+#[tauri::command]
+pub fn get_screen_recording_status(
+    recorder: State<'_, ScreenRecorderManager>,
+) -> ScreenRecordingStatus {
+    recorder.status()
+}
+
+#[tauri::command]
 pub fn cleanup_session(
     session: State<'_, SessionManager>,
     registry: State<'_, ExtractionJobRegistry>,
+    recorder: State<'_, ScreenRecorderManager>,
 ) {
+    recorder.cancel();
     registry.cancel_all();
     session.cleanup();
 }

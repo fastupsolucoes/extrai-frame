@@ -5,6 +5,7 @@ pub mod types;
 pub mod workspace;
 
 use engine::jobs::ExtractionJobRegistry;
+use engine::screen_capture::ScreenRecorderManager;
 use tauri::Manager;
 use workspace::session::SessionManager;
 
@@ -14,11 +15,14 @@ pub fn run() {
     let session_for_exit = session.clone();
     let job_registry = ExtractionJobRegistry::default();
     let registry_for_exit = job_registry.clone();
+    let recorder_manager = ScreenRecorderManager::default();
+    let recorder_for_exit = recorder_manager.clone();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(session)
         .manage(job_registry)
+        .manage(recorder_manager)
         .setup(|app| {
             let managed = app.state::<SessionManager>();
             let _ = app
@@ -37,12 +41,21 @@ pub fn run() {
             commands::media::export_ai_context,
             commands::media::export_mosaic,
             commands::media::export_conventional,
+            commands::media::list_capture_sources,
+            commands::media::capture_desktop_preview,
+            commands::media::start_screen_recording,
+            commands::media::pause_screen_recording,
+            commands::media::resume_screen_recording,
+            commands::media::stop_screen_recording,
+            commands::media::cancel_screen_recording,
+            commands::media::get_screen_recording_status,
             commands::media::cleanup_session
         ])
         .build(tauri::generate_context!())
         .expect("error while building ExtraiFrame application")
         .run(move |_app_handle, event| {
             if let tauri::RunEvent::Exit = event {
+                recorder_for_exit.cancel();
                 registry_for_exit.cancel_all();
                 session_for_exit.cleanup();
             }

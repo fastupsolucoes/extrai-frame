@@ -497,3 +497,97 @@ pub struct ConventionalExportResult {
     pub total_bytes: u64,
     pub files_written: Vec<String>,
 }
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum ScreenCaptureMode {
+    FullScreen,
+    Window,
+    Region,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ScreenRegion {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DisplayInfo {
+    pub id: String,
+    pub name: String,
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+    pub is_primary: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowInfo {
+    pub id: String,
+    pub title: String,
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ScreenCaptureSources {
+    pub supported: bool,
+    pub virtual_bounds: ScreenRegion,
+    pub displays: Vec<DisplayInfo>,
+    pub windows: Vec<WindowInfo>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopPreviewSnapshot {
+    pub file_path: String,
+    pub bounds: ScreenRegion,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScreenRecordingRequest {
+    pub mode: ScreenCaptureMode,
+    pub region: ScreenRegion,
+    pub fps: u32,
+    pub draw_mouse: bool,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum ScreenRecordingState {
+    Idle,
+    Recording,
+    Paused,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ScreenRecordingStatus {
+    pub state: ScreenRecordingState,
+    pub elapsed_ms: u64,
+    pub segments_count: u32,
+    pub region: Option<ScreenRegion>,
+    pub fps: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ScreenRecordingResult {
+    pub file_path: String,
+    pub file_name: String,
+    pub elapsed_ms: u64,
+    pub segments_count: u32,
+    pub file_size_bytes: u64,
+}
