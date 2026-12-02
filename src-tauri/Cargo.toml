@@ -23,6 +23,7 @@ tauri-plugin-dialog = "2"
 thiserror = "2"
 uuid = { version = "1", features = ["v4"] }
 which = "7"
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [profile.release]
 codegen-units = 1

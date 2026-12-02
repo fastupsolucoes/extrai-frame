@@ -2,10 +2,11 @@ use std::path::Path;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::engine::jobs::ExtractionJobRegistry;
-use crate::engine::{capture, extract, ffmpeg, playback, probe};
+use crate::engine::{capture, context_export, extract, ffmpeg, playback, probe};
 use crate::types::{
-    CaptureFrameRequest, CapturedFrame, ExtractionEstimate, ExtractionRequest, ExtractionResult,
-    MediaToolsCheckResult, MediaToolsConfig, PlaybackSource, VideoMetadata,
+    CaptureFrameRequest, CapturedFrame, ContextExportRequest, ContextExportResult,
+    ExtractionEstimate, ExtractionRequest, ExtractionResult, MediaToolsCheckResult,
+    MediaToolsConfig, PlaybackSource, VideoMetadata,
 };
 use crate::workspace::session::SessionManager;
 
@@ -153,6 +154,20 @@ pub async fn extract_frames(
 #[tauri::command]
 pub fn cancel_extraction(registry: State<'_, ExtractionJobRegistry>, job_id: String) -> bool {
     registry.cancel(&job_id)
+}
+
+#[tauri::command]
+pub async fn export_ai_context(
+    request: ContextExportRequest,
+    config: Option<MediaToolsConfig>,
+) -> Result<ContextExportResult, String> {
+    let resolved_config = config.unwrap_or_default();
+    tauri::async_runtime::spawn_blocking(move || {
+        context_export::export_ai_context(&request, &resolved_config)
+    })
+    .await
+    .map_err(|e| format!("TASK_JOIN_ERROR:{e}"))?
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

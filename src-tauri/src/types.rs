@@ -341,3 +341,70 @@ pub struct ExtractionResult {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub smart_stats: Option<SmartExtractionStats>,
 }
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum ContextExportKind {
+    Folder,
+    Zip,
+    MarkdownOnly,
+    JsonOnly,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextVideoSummary {
+    pub file_name: String,
+    pub extension: String,
+    pub file_size_bytes: u64,
+    pub duration_seconds: f64,
+    pub width: u32,
+    pub height: u32,
+    pub fps: f64,
+    pub codec: String,
+    pub format_name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextFrameInput {
+    pub file_path: String,
+    pub timestamp_seconds: f64,
+    pub width: u32,
+    pub height: u32,
+    pub source: FrameSource,
+    pub important: bool,
+    pub description: String,
+    pub notes: String,
+    pub change_reason: Option<ChangeReason>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextExportRequest {
+    pub kind: ContextExportKind,
+    pub destination_path: String,
+    pub overwrite: bool,
+    pub language: String,
+    pub template_id: String,
+    pub title: String,
+    pub objective: String,
+    pub general_description: String,
+    pub instructions: String,
+    pub additional_info: String,
+    pub video: ContextVideoSummary,
+    pub frames: Vec<ContextFrameInput>,
+    pub resolution: ResolutionPreset,
+    pub output_format: OutputImageFormat,
+    pub quality: u8,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextExportResult {
+    pub output_path: String,
+    pub kind: ContextExportKind,
+    pub exported_frames: u32,
+    pub total_bytes: u64,
+    pub files_written: Vec<String>,
+}
