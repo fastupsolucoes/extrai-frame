@@ -3,6 +3,7 @@ use std::fs;
 use thiserror::Error;
 
 use crate::engine::ffmpeg::{create_secure_command, resolve_binary};
+use crate::engine::playback::needs_playback_proxy;
 use crate::security::path_guard::{extract_safe_file_name, validate_video_path};
 use crate::types::{MediaToolsConfig, VideoMetadata};
 
@@ -30,6 +31,7 @@ struct FfprobeOutput {
 struct FfprobeStream {
     codec_type: Option<String>,
     codec_name: Option<String>,
+    pix_fmt: Option<String>,
     width: Option<u32>,
     height: Option<u32>,
     avg_frame_rate: Option<String>,
@@ -62,7 +64,9 @@ pub fn parse_frame_rate(raw: Option<&str>) -> f64 {
 
 pub fn parse_ffprobe_json(
     raw_json: &str,
+    file_path: String,
     file_name: String,
+    extension: String,
     fallback_size: u64,
 ) -> Result<VideoMetadata, ProbeError> {
     let parsed: FfprobeOutput =
@@ -101,17 +105,25 @@ pub fn parse_ffprobe_json(
         parse_frame_rate(video_stream.r_frame_rate.as_deref())
     };
 
+    let codec = video_stream
+        .codec_name
+        .unwrap_or_else(|| "unknown".to_string());
+    let pix_fmt = video_stream.pix_fmt;
+    let needs_proxy = needs_playback_proxy(&extension, &codec, pix_fmt.as_deref());
+
     Ok(VideoMetadata {
+        file_path,
         file_name,
+        extension,
         file_size_bytes,
         duration_seconds,
         width: video_stream.width.unwrap_or(0),
         height: video_stream.height.unwrap_or(0),
         fps,
-        codec: video_stream
-            .codec_name
-            .unwrap_or_else(|| "unknown".to_string()),
+        codec,
+        pix_fmt,
         format_name: format.format_name.unwrap_or_else(|| "unknown".to_string()),
+        needs_proxy,
     })
 }
 
@@ -126,6 +138,11 @@ pub fn probe_video(
 
     let fallback_size = fs::metadata(&video_path).map(|m| m.len()).unwrap_or(0);
     let file_name = extract_safe_file_name(&video_path);
+    let extension = video_path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .unwrap_or_default();
 
     let output = create_secure_command(&ffprobe.path)
         .args([
@@ -146,7 +163,13 @@ pub fn probe_video(
     }
 
     let stdout = String::from_utf8_lossy(&output.stdout);
-    parse_ffprobe_json(&stdout, file_name, fallback_size)
+    parse_ffprobe_json(
+        &stdout,
+        video_path.to_string_lossy().to_string(),
+        file_name,
+        extension,
+        fallback_size,
+    )
 }
 
 #[cfg(test)]
@@ -167,6 +190,7 @@ mod tests {
                 {
                     "codec_type": "video",
                     "codec_name": "h264",
+                    "pix_fmt": "yuv420p",
                     "width": 1920,
                     "height": 1080,
                     "avg_frame_rate": "60/1"
@@ -179,12 +203,23 @@ mod tests {
             }
         }"#;
 
-        let meta = parse_ffprobe_json(json, "demo.mp4".to_string(), 0).expect("valid payload");
+        let meta = parse_ffprobe_json(
+            json,
+            "C:\\videos\\demo.mp4".to_string(),
+            "demo.mp4".to_string(),
+            "mp4".to_string(),
+            0,
+        )
+        .expect("valid payload");
+
         assert_eq!(meta.file_name, "demo.mp4");
+        assert_eq!(meta.extension, "mp4");
         assert_eq!(meta.width, 1920);
         assert_eq!(meta.height, 1080);
         assert_eq!(meta.fps, 60.0);
         assert_eq!(meta.codec, "h264");
+        assert_eq!(meta.pix_fmt.as_deref(), Some("yuv420p"));
+        assert!(!meta.needs_proxy);
         assert_eq!(meta.duration_seconds, 42.5);
         assert_eq!(meta.file_size_bytes, 1_234_567);
     }
@@ -228,6 +263,7 @@ mod tests {
         assert_eq!(probed.height, 360);
         assert!((probed.fps - 30.0).abs() < 0.1);
         assert_eq!(probed.codec, "h264");
+        assert!(!probed.needs_proxy);
         assert!(probed.duration_seconds >= 1.8);
         assert!(probed.file_size_bytes > 0);
     }

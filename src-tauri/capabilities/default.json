@@ -4,6 +4,7 @@
   "description": "Minimal capabilities for ExtraiFrame main window.",
   "windows": ["main"],
   "permissions": [
-    "core:default"
+    "core:default",
+    "dialog:allow-open"
   ]
 }
