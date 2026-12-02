@@ -48,3 +48,10 @@
 - **Contexto**: O ambiente atual possui Node.js v26.13.0 e npm 11.20.0 pré-instalados, sem `pnpm` instalado.
 - **Decisão**: Utilizar `npm` com `package-lock.json` versionado para garantir reprodutibilidade imediata sem exigir ferramentas extras.
 - **Consequências**: Setup mais simples para novos contribuidores e CI padrão do GitHub Actions.
+
+## ADR-008: Distribuição Standalone via Instalador NSIS com FFmpeg/FFprobe Embutidos
+- **Data**: 2026-12-02
+- **Status**: Aceita
+- **Contexto**: Usuários finais no Windows não devem precisar instalar FFmpeg, FFprobe, Rust, Node.js ou configurar variáveis de ambiente/PATH. Todas as funcionalidades devem operar 100% offline após a instalação.
+- **Decisão**: Empacotar o aplicativo Windows com instalador NSIS (`.exe`) do Tauri 2 contendo `ffmpeg.exe` e `ffprobe.exe` internos (priorizados sobre o PATH), atalhos, desinstalador, licença de terceiros e configuração explícita de verificação/instalação do WebView2 (`webviewInstallMode`), avaliando também a oferta de variante com instalador offline do WebView2 para ambientes sem internet.
+- **Consequências**: Aumenta o tamanho do instalador `.exe`, mas elimina completamente fricção de instalação, problemas de PATH e incompatibilidades de versão do FFmpeg. Requer validação em máquina Windows limpa na Etapa 9 e conformidade rigorosa com a licença do build FFmpeg redistribuído (preferencialmente build LGPL ou documentação completa de redistribuição).

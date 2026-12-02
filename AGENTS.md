@@ -63,6 +63,13 @@ Consulte sempre os arquivos em `docs/` antes de tomar decisões ou iniciar uma n
    - Componentes focados e pequenos; lógica de processamento isolada atrás da interface `ProcessingEngine` (`src/engine/`).
    - Manter `docs/PROGRESS.md` e `docs/DECISIONS.md` atualizados ao concluir cada etapa.
 
+8. **Distribuição Standalone (Usuário Final Windows)**:
+   - O usuário final deve baixar e executar **apenas o instalador `.exe` (NSIS)**, sem precisar instalar FFmpeg, FFprobe, Rust, Node.js ou configurar variáveis de ambiente/PATH.
+   - Empacotar FFmpeg e FFprobe junto ao aplicativo e utilizá-los preferencialmente a partir do diretório interno da instalação (sem depender do PATH).
+   - Configurar o instalador NSIS com atalhos, desinstalador, tratamento automático do WebView2 e avaliação de opção de instalador totalmente offline.
+   - Respeitar integralmente licenças e obrigações de redistribuição das dependências (ex.: aviso de licença e referência de código-fonte do FFmpeg).
+   - Validar o instalador em ambiente Windows limpo antes da publicação na Etapa 9.
+
 ## 4. Comandos Principais (Windows PowerShell)
 
 > Nota: Caso a ExecutionPolicy do PowerShell bloqueie `npm.ps1`, utilize `npm.cmd`.

@@ -19,7 +19,7 @@ Diferente de extratores convencionais de frames, o ExtraiFrame foca no fluxo de 
 - **Nome**: ExtraiFrame
 - **Slogan**: Transforme vídeos em contexto para IA.
 - **Plataforma inicial**: Windows (arquitetura preparada para futuro suporte a Linux, macOS e versão web).
-- **Distribuição**: GitHub Releases.
+- **Distribuição**: GitHub Releases, com instalador único Windows `.exe` (NSIS) contendo atalhos, desinstalador, FFmpeg e FFprobe embutidos e verificação/instalação automática do WebView2 (com avaliação de variante 100% offline), sem exigir nenhuma instalação manual ou configuração de PATH pelo usuário final.
 - **Idiomas**: Português brasileiro (`pt-BR`, padrão) e Inglês americano (`en-US`).
 
 ## 3. Requisitos Inegociáveis

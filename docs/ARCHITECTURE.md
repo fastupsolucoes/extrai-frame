@@ -81,12 +81,16 @@ Toda comunicação do frontend com operações de mídia, sistema de arquivos e 
 
 Essa abstração evita acoplamento direto dos componentes React às APIs do Tauri, viabilizando testes unitários isolados e futura implementação web (`WebProcessingEngine` usando WebCodecs/FFmpeg.wasm) sem reescrever a interface.
 
-## 4. Integração Segura com FFmpeg e FFprobe
+## 4. Integração Segura com FFmpeg e FFprobe e Empacotamento Standalone
 
+- **Experiência zero-setup para o usuário final**:
+  - O instalador Windows (`.exe` gerado via NSIS pelo Tauri 2) deve distribuir `ffmpeg.exe` e `ffprobe.exe` internamente junto ao aplicativo, criar atalhos e desinstalador, e garantir disponibilidade do Microsoft Edge WebView2 (`webviewInstallMode` configurado no Tauri, avaliando empacotamento com bootstrapper vs instalador offline completo).
+  - O usuário final não precisa instalar FFmpeg, FFprobe, Rust, Node.js ou alterar `PATH`.
+  - Redistribuição acompanhada de arquivo de licenças de terceiros (`THIRD_PARTY_LICENSES.md` / licença aplicável do build FFmpeg redistribuído e verificação de integridade SHA-256 no pipeline de empacotamento).
 - **Descoberta de binários** (em ordem de prioridade):
-  1. Caminho customizado configurado pelo usuário nas Configurações (validado como arquivo executável existente).
-  2. Binários empacotados junto ao aplicativo (`binaries/` ou diretório de recursos do instalador).
-  3. Executáveis no `PATH` do sistema (`ffmpeg`, `ffprobe`).
+  1. Caminho customizado configurado explicitamente pelo usuário nas Configurações (opcional, validado como executável existente).
+  2. **Binários internos empacotados junto ao aplicativo** (padrão prioritário na versão instalada: diretório de recursos/`binaries` do executável).
+  3. Executáveis no `PATH` do sistema (`ffmpeg`, `ffprobe`) — apenas fallback útil em desenvolvimento local.
 - **Execução segura**:
   - Uso exclusivo de `std::process::Command::new(binary_path).args([...])`.
   - Nunca invocar interpretadores de shell (`cmd`, `powershell`, `sh`).

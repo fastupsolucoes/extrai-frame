@@ -59,7 +59,13 @@ O desenvolvimento segue 9 etapas incrementais. Cada etapa deve deixar o aplicati
 - Importação automática do vídeo gravado para o fluxo principal
 
 ## Etapa 9 — Validação, Open-Source e Distribuição
-- Documentação open-source completa (`README.md`, `README.en.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, `ROADMAP.md`, templates de issues/PR)
+- Documentação open-source completa (`README.md`, `README.en.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, `ROADMAP.md`, `THIRD_PARTY_LICENSES.md`, templates de issues/PR)
 - GitHub Actions (CI para lint, typecheck, testes frontend/Rust e build Windows)
 - Testes de desempenho com vídeos grandes, revisão de segurança e revisão visual
-- Empacotamento Windows (NSIS/MSI), estratégia de distribuição/verificação de integridade de FFmpeg/FFprobe e preparação para GitHub Releases
+- Empacotamento Windows standalone via instalador NSIS (`.exe`) com:
+  - FFmpeg e FFprobe embutidos e priorizados sem depender do PATH
+  - Atalhos (Menu Iniciar / Área de Trabalho) e desinstalador
+  - Verificação/instalação automática do WebView2 e avaliação de opção totalmente offline
+  - Verificação de integridade (SHA-256) dos binários distribuídos e cumprimento das licenças de terceiros
+- Validação do instalador `.exe` em ambiente Windows limpo (sem ferramentas de desenvolvimento e sem FFmpeg previamente instalado), operando 100% offline
+- Preparação para publicação no GitHub Releases

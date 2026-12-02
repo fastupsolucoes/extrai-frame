@@ -39,6 +39,7 @@ fn find_bundled_binary(base_name: &str) -> Option<PathBuf> {
 
     let candidates = [
         exe_dir.join("binaries").join(&file_name),
+        exe_dir.join("resources").join("binaries").join(&file_name),
         exe_dir.join(&file_name),
         PathBuf::from("src-tauri").join("binaries").join(&file_name),
     ];

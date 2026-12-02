@@ -1,5 +1,5 @@
-use std::fs;
 use serde::Deserialize;
+use std::fs;
 use thiserror::Error;
 
 use crate::engine::ffmpeg::{create_secure_command, resolve_binary};
@@ -111,9 +111,7 @@ pub fn parse_ffprobe_json(
         codec: video_stream
             .codec_name
             .unwrap_or_else(|| "unknown".to_string()),
-        format_name: format
-            .format_name
-            .unwrap_or_else(|| "unknown".to_string()),
+        format_name: format.format_name.unwrap_or_else(|| "unknown".to_string()),
     })
 }
 
