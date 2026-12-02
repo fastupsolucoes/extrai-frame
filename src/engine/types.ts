@@ -22,14 +22,52 @@ export interface MediaToolsConfig {
 }
 
 export interface VideoMetadata {
+  filePath: string;
   fileName: string;
+  extension: string;
   fileSizeBytes: number;
   durationSeconds: number;
   width: number;
   height: number;
   fps: number;
   codec: string;
+  pixFmt: string | null;
   formatName: string;
+  needsProxy: boolean;
+}
+
+export interface PlaybackSource {
+  originalPath: string;
+  playbackPath: string;
+  isProxy: boolean;
+}
+
+export type FrameSource =
+  | "manual"
+  | "interval"
+  | "count"
+  | "range"
+  | "full"
+  | "smart";
+
+export interface CaptureFrameRequest {
+  videoId: string;
+  filePath: string;
+  timestampSeconds: number;
+  sequenceNumber: number;
+}
+
+export interface CapturedFrame {
+  id: string;
+  videoId: string;
+  sequenceNumber: number;
+  timestampSeconds: number;
+  fileName: string;
+  filePath: string;
+  thumbnailPath: string;
+  width: number;
+  height: number;
+  source: FrameSource;
 }
 
 export type ExtractionMethod =

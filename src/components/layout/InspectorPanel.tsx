@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import type { ExtractionMethod, ExtractionProfile } from "@/engine";
+import { formatTimestamp } from "@/lib/format";
+import { useSession } from "@/stores/session-context";
 
 const METHODS: readonly ExtractionMethod[] = [
   "smart",
@@ -26,6 +28,7 @@ const PROFILES: readonly ExtractionProfile[] = [
 
 export function InspectorPanel() {
   const { t } = useTranslation();
+  const { activeVideo } = useSession();
   const [method, setMethod] = useState<ExtractionMethod>("smart");
   const [profile, setProfile] = useState<ExtractionProfile>("ui");
   const [sensitivity, setSensitivity] = useState<number>(65);
@@ -171,11 +174,25 @@ export function InspectorPanel() {
       </div>
 
       <div className="border-t border-[var(--border)] p-3">
+        {activeVideo &&
+          (activeVideo.rangeStart !== null || activeVideo.rangeEnd !== null) && (
+            <div className="mb-2 rounded-[4px] border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 font-mono text-[11px]">
+              <div className="text-[10px] font-sans text-[var(--muted-foreground)]">
+                {t("inspector.activeRangeLabel")}
+              </div>
+              <div>
+                {formatTimestamp(activeVideo.rangeStart ?? 0)} →{" "}
+                {formatTimestamp(
+                  activeVideo.rangeEnd ?? activeVideo.metadata.durationSeconds
+                )}
+              </div>
+            </div>
+          )}
         <Button className="w-full" disabled>
           {t("inspector.actionExtract")}
         </Button>
         <p className="mt-2 text-[11px] text-[var(--muted-foreground)]">
-          {t("inspector.noVideoHint")}
+          {activeVideo ? t("inspector.stage3Hint") : t("inspector.noVideoHint")}
         </p>
       </div>
     </aside>

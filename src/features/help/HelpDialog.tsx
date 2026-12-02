@@ -19,6 +19,10 @@ const SHORTCUTS = [
   { keys: "Ctrl + I", labelKey: "help.shortcutInspector" },
   { keys: "Ctrl + ,", labelKey: "help.shortcutSettings" },
   { keys: "Ctrl + Shift + T", labelKey: "help.shortcutTheme" },
+  { keys: "Space", labelKey: "help.shortcutPlayPause" },
+  { keys: ", / .", labelKey: "help.shortcutStepFrame" },
+  { keys: "I / O", labelKey: "help.shortcutRange" },
+  { keys: "C", labelKey: "help.shortcutCapture" },
 ] as const;
 
 export function HelpDialog({ open, onOpenChange }: HelpDialogProps) {

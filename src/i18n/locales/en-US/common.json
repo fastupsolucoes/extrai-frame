@@ -37,6 +37,8 @@
     "preserveManual": "Preserve manual captures",
     "actionExtract": "Extract frames",
     "noVideoHint": "Import a video to enable processing.",
+    "stage3Hint": "Automated batch extraction will be enabled in Stage 3. Use manual frame capture in the player.",
+    "activeRangeLabel": "Selected range",
     "methods": {
       "smart": "Smart for AI (recommended)",
       "interval": "By interval",
@@ -55,25 +57,98 @@
       "custom": "Custom"
     }
   },
+  "videos": {
+    "importDialogTitle": "Select local videos",
+    "importAction": "Select videos",
+    "importing": "Inspecting videos...",
+    "addMore": "Add",
+    "listHeading": "Imported videos",
+    "removeVideo": "Remove video from session",
+    "dropOverlayTitle": "Drop videos to import",
+    "dropOverlaySubtitle": "MP4, MOV, MKV, AVI, or WebM — 100% local processing",
+    "dragDropHint": "Drag and drop video files here or click to browse your computer.",
+    "metadata": {
+      "heading": "Technical details",
+      "fileName": "File",
+      "fileSize": "Size",
+      "duration": "Duration",
+      "resolution": "Resolution",
+      "fps": "FPS",
+      "codec": "Codec",
+      "format": "Format",
+      "playbackMode": "Playback",
+      "modeNative": "Native (original)",
+      "modeProxy": "Local proxy (original preserved)",
+      "modePreparing": "Generating local proxy..."
+    },
+    "captures": {
+      "heading": "Captured frames",
+      "empty": "No frames captured for this video yet. Click \"Capture frame\" (key C) in the player.",
+      "jumpTo": "Jump to {{timestamp}}",
+      "removeFrame": "Discard frame from selection",
+      "manualBadge": "Manual"
+    },
+    "errors": {
+      "heading": "Import issues",
+      "dismiss": "Clear notices",
+      "unsupportedExtension": "Unsupported format. Use MP4, MOV, MKV, AVI, or WebM.",
+      "fileNotFound": "File not found or inaccessible.",
+      "noVideoStream": "No valid video stream was found in this file.",
+      "corruptedFile": "Corrupted file or unreadable by FFprobe.",
+      "ffprobeUnavailable": "FFprobe unavailable. Check Settings.",
+      "ffmpegUnavailable": "FFmpeg unavailable. Check Settings.",
+      "desktopRequired": "Run in the desktop app (Tauri) to import local files.",
+      "proxyFailed": "Could not generate a local playback proxy for this video.",
+      "genericImportError": "Could not read the selected file."
+    }
+  },
+  "player": {
+    "play": "Play (Space)",
+    "pause": "Pause (Space)",
+    "stepBackFrame": "Previous frame (,)",
+    "stepForwardFrame": "Next frame (.)",
+    "seekBack5": "Seek back 5 seconds (Left arrow)",
+    "seekForward5": "Seek forward 5 seconds (Right arrow)",
+    "setRangeStart": "Set range start (I)",
+    "setRangeEnd": "Set range end (O)",
+    "clearRange": "Clear range",
+    "rangeIn": "In",
+    "rangeOut": "Out",
+    "captureFrame": "Capture frame",
+    "capturingFrame": "Capturing...",
+    "captureTooltip": "Capture current frame at original resolution (C)",
+    "speedLabel": "Speed",
+    "volumeLabel": "Volume",
+    "mute": "Mute (M)",
+    "unmute": "Unmute (M)",
+    "expandView": "Expanded view",
+    "closeExpanded": "Close expanded view",
+    "timelineLabel": "Video timeline",
+    "markerTooltip": "Frame #{{index}} at {{timestamp}}",
+    "preparingProxyTitle": "Preparing compatible playback...",
+    "preparingProxyHint": "Generating a local proxy in the background without altering the original file.",
+    "playbackErrorTitle": "Could not play this file directly.",
+    "proxyBadge": "Local proxy"
+  },
   "workspace": {
     "videos": {
       "title": "Session videos",
-      "subtitle": "Import local recordings (MP4, MOV, MKV, AVI, WebM) for FFprobe inspection and frame extraction.",
+      "subtitle": "Import local recordings (MP4, MOV, MKV, AVI, WebM) for FFprobe inspection, playback, and frame capture.",
       "emptyTitle": "No videos imported",
       "emptyDescription": "Original files are never modified and all processing runs locally on your machine.",
-      "stageNotice": "Interactive import, file validation, and the integrated player will be enabled in Stage 2.",
+      "stageNotice": "Select one or more videos or drag and drop files onto this window.",
       "supportedFormats": "Supported formats",
       "openSettingsCta": "Check FFmpeg and FFprobe"
     },
     "extract": {
       "title": "Extraction engine",
       "subtitle": "Select a video and configure the method or profile in the right-hand panel.",
-      "stageNotice": "Extraction engines (full, interval, count, range, and Smart for AI) will be enabled in Stages 3 and 4."
+      "stageNotice": "Automated extraction engines (full, interval, count, range, and Smart for AI) will be enabled in Stages 3 and 4."
     },
     "gallery": {
       "title": "Frame gallery",
       "subtitle": "Review, compare, discard redundant images, and add chronological descriptions to extracted frames.",
-      "stageNotice": "The virtualized gallery with side-by-side comparison and annotations will be enabled in Stage 5."
+      "stageNotice": "The full virtualized gallery with side-by-side comparison and annotations will be enabled in Stage 5. Manually captured frames are already visible under Videos."
     },
     "aiContext": {
       "title": "AI Context",
@@ -166,6 +241,10 @@
     "shortcutInspector": "Toggle parameters panel",
     "shortcutSettings": "Open settings",
     "shortcutTheme": "Toggle light/dark theme",
+    "shortcutPlayPause": "Play / pause video",
+    "shortcutStepFrame": "Previous frame / next frame",
+    "shortcutRange": "Set range start (In) / end (Out)",
+    "shortcutCapture": "Capture current manual frame",
     "aboutTitle": "About ExtraiFrame",
     "aboutBody": "Free and open-source desktop application under the MIT license for turning videos into organized visual context for artificial intelligence. 100% local and offline processing.",
     "close": "Close"

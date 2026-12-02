@@ -1,11 +1,17 @@
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { open } from "@tauri-apps/plugin-dialog";
 import { getRuntimeKind, isTauriRuntime } from "@/engine/environment";
 import type { ProcessingEngine } from "@/engine/ProcessingEngine";
-import type {
-  MediaToolsConfig,
-  MediaToolsStatus,
-  RuntimeKind,
-  VideoMetadata,
+import {
+  SUPPORTED_VIDEO_EXTENSIONS,
+  type CapturedFrame,
+  type CaptureFrameRequest,
+  type MediaToolsConfig,
+  type MediaToolsStatus,
+  type PlaybackSource,
+  type RuntimeKind,
+  type VideoMetadata,
 } from "@/engine/types";
 
 function browserUnavailableStatus(): MediaToolsStatus {
@@ -24,6 +30,13 @@ function browserUnavailableStatus(): MediaToolsStatus {
   };
 }
 
+function normalizeConfig(config?: MediaToolsConfig) {
+  return {
+    ffmpegPath: config?.ffmpegPath?.trim() || null,
+    ffprobePath: config?.ffprobePath?.trim() || null,
+  };
+}
+
 export class TauriProcessingEngine implements ProcessingEngine {
   get runtime(): RuntimeKind {
     return getRuntimeKind();
@@ -36,18 +49,37 @@ export class TauriProcessingEngine implements ProcessingEngine {
 
     const result = await invoke<Omit<MediaToolsStatus, "runtime">>(
       "check_media_tools",
-      {
-        config: {
-          ffmpegPath: config?.ffmpegPath?.trim() || null,
-          ffprobePath: config?.ffprobePath?.trim() || null,
-        },
-      }
+      { config: normalizeConfig(config) }
     );
 
     return {
       runtime: "tauri",
       ...result,
     };
+  }
+
+  async pickVideoFiles(dialogTitle?: string): Promise<string[]> {
+    if (!isTauriRuntime()) {
+      throw new Error("DESKTOP_RUNTIME_REQUIRED");
+    }
+
+    const selected = await open({
+      title: dialogTitle,
+      multiple: true,
+      directory: false,
+      filters: [
+        {
+          name: "Videos",
+          extensions: [...SUPPORTED_VIDEO_EXTENSIONS],
+        },
+      ],
+    });
+
+    if (!selected) {
+      return [];
+    }
+
+    return Array.isArray(selected) ? selected : [selected];
   }
 
   async probeVideo(
@@ -60,10 +92,70 @@ export class TauriProcessingEngine implements ProcessingEngine {
 
     return invoke<VideoMetadata>("probe_video", {
       filePath,
-      config: {
-        ffmpegPath: config?.ffmpegPath?.trim() || null,
-        ffprobePath: config?.ffprobePath?.trim() || null,
-      },
+      config: normalizeConfig(config),
     });
+  }
+
+  async preparePlaybackSource(
+    filePath: string,
+    config?: MediaToolsConfig
+  ): Promise<PlaybackSource> {
+    if (!isTauriRuntime()) {
+      throw new Error("DESKTOP_RUNTIME_REQUIRED");
+    }
+
+    return invoke<PlaybackSource>("prepare_playback_source", {
+      filePath,
+      config: normalizeConfig(config),
+    });
+  }
+
+  async captureManualFrame(
+    request: CaptureFrameRequest,
+    config?: MediaToolsConfig
+  ): Promise<CapturedFrame> {
+    if (!isTauriRuntime()) {
+      throw new Error("DESKTOP_RUNTIME_REQUIRED");
+    }
+
+    return invoke<CapturedFrame>("capture_manual_frame", {
+      request,
+      config: normalizeConfig(config),
+    });
+  }
+
+  toAssetUrl(filePath: string): string {
+    if (!filePath) {
+      return "";
+    }
+    if (!isTauriRuntime()) {
+      return filePath;
+    }
+    return convertFileSrc(filePath);
+  }
+
+  async subscribeFileDrop(
+    onDrop: (paths: string[]) => void,
+    onHoverChange?: (hovering: boolean) => void
+  ): Promise<() => void> {
+    if (!isTauriRuntime()) {
+      return () => {};
+    }
+
+    const webview = getCurrentWebview();
+    const unlisten = await webview.onDragDropEvent((event) => {
+      if (event.payload.type === "over" || event.payload.type === "enter") {
+        onHoverChange?.(true);
+      } else if (event.payload.type === "leave") {
+        onHoverChange?.(false);
+      } else if (event.payload.type === "drop") {
+        onHoverChange?.(false);
+        if (event.payload.paths.length > 0) {
+          onDrop(event.payload.paths);
+        }
+      }
+    });
+
+    return unlisten;
   }
 }

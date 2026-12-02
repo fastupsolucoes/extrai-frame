@@ -13,13 +13,13 @@ O desenvolvimento segue 9 etapas incrementais. Cada etapa deve deixar o aplicati
 - [x] Abstração `ProcessingEngine` + integração real de detecção e probe com FFmpeg e FFprobe no Rust
 - [x] Validação nativa completa (`cargo fmt`, `cargo check`, `cargo clippy`, `cargo test` com vídeo real gerado via FFmpeg, `cargo build`)
 
-## Etapa 2 — Importação e Reprodução
-- Seleção de arquivos locais via diálogo nativo e drag & drop (múltiplos vídeos)
-- Validação de formatos (MP4, MOV, MKV, AVI, WebM) e detecção de arquivos corrompidos
-- Leitura e exibição de metadados técnicos reais via FFprobe (nome, tamanho, duração, resolução, FPS, codec, formato)
-- Player de vídeo integrado: play/pause, velocidade, timeline, quadro a quadro, avanço/retrocesso, intervalo in/out, volume, visualização ampliada
-- Estratégia de proxy local para formatos incompatíveis com o WebView (sem alterar o original)
-- Captura manual de frames com marcadores na linha do tempo
+## Etapa 2 — Importação e Reprodução *(Concluída e validada)*
+- [x] Seleção de arquivos locais via diálogo nativo (`tauri-plugin-dialog`) e drag & drop (múltiplos vídeos)
+- [x] Validação de formatos (MP4, MOV, MKV, AVI, WebM) e detecção de arquivos corrompidos/incompatíveis
+- [x] Leitura e exibição de metadados técnicos reais via FFprobe (nome, tamanho, duração, resolução, FPS, codec, formato)
+- [x] Player de vídeo integrado: play/pause, velocidade, timeline interativa, quadro a quadro, avanço/retrocesso, intervalo in/out, volume/mudo, visualização ampliada
+- [x] Estratégia de proxy local automático em sessão temporária para formatos incompatíveis com WebView2 (sem alterar o original, com limpeza ao encerrar)
+- [x] Captura manual de frames via FFmpeg (PNG em resolução original + miniatura JPEG em disco) com marcadores clicáveis na linha do tempo
 
 ## Etapa 3 — Motor de Extração
 - Extração completa, por intervalo, por quantidade e por trecho (in/out)

@@ -27,7 +27,7 @@ interface TopBarProps {
   onToggleInspector: () => void;
   onOpenSettings: () => void;
   onOpenHelp: () => void;
-  onSelectVideos: () => void;
+  onImportVideo: () => void;
 }
 
 export function TopBar({
@@ -37,7 +37,7 @@ export function TopBar({
   onToggleInspector,
   onOpenSettings,
   onOpenHelp,
-  onSelectVideos,
+  onImportVideo,
 }: TopBarProps) {
   const { t } = useTranslation();
   const { preferences, resolvedTheme, toggleLightDark, setUiLanguage } =
@@ -80,7 +80,7 @@ export function TopBar({
       </div>
 
       <div className="flex items-center gap-1.5">
-        <Button variant="default" size="sm" onClick={onSelectVideos}>
+        <Button variant="default" size="sm" onClick={onImportVideo}>
           <FolderPlus className="h-3.5 w-3.5" />
           <span>{t("topbar.importVideo")}</span>
         </Button>

@@ -37,6 +37,8 @@
     "preserveManual": "Preservar capturas manuais",
     "actionExtract": "Extrair frames",
     "noVideoHint": "Importe um vídeo para habilitar o processamento.",
+    "stage3Hint": "A extração automática em lote será habilitada na Etapa 3. Use a captura manual no player abaixo.",
+    "activeRangeLabel": "Trecho selecionado",
     "methods": {
       "smart": "Inteligente para IA (recomendado)",
       "interval": "Por intervalo",
@@ -55,25 +57,98 @@
       "custom": "Personalizado"
     }
   },
+  "videos": {
+    "importDialogTitle": "Selecionar vídeos locais",
+    "importAction": "Selecionar vídeos",
+    "importing": "Analisando vídeos...",
+    "addMore": "Adicionar",
+    "listHeading": "Vídeos importados",
+    "removeVideo": "Remover vídeo da sessão",
+    "dropOverlayTitle": "Solte os vídeos para importar",
+    "dropOverlaySubtitle": "MP4, MOV, MKV, AVI ou WebM — processamento 100% local",
+    "dragDropHint": "Arraste e solte arquivos de vídeo aqui ou clique para selecionar no computador.",
+    "metadata": {
+      "heading": "Informações técnicas",
+      "fileName": "Arquivo",
+      "fileSize": "Tamanho",
+      "duration": "Duração",
+      "resolution": "Resolução",
+      "fps": "FPS",
+      "codec": "Codec",
+      "format": "Formato",
+      "playbackMode": "Reprodução",
+      "modeNative": "Nativa (original)",
+      "modeProxy": "Proxy local (original preservado)",
+      "modePreparing": "Gerando proxy local..."
+    },
+    "captures": {
+      "heading": "Frames capturados",
+      "empty": "Nenhum frame capturado para este vídeo. Use o botão \"Capturar frame\" (tecla C) no player.",
+      "jumpTo": "Ir para {{timestamp}}",
+      "removeFrame": "Descartar frame da seleção",
+      "manualBadge": "Manual"
+    },
+    "errors": {
+      "heading": "Falhas na importação",
+      "dismiss": "Limpar avisos",
+      "unsupportedExtension": "Formato não suportado. Use MP4, MOV, MKV, AVI ou WebM.",
+      "fileNotFound": "Arquivo não encontrado ou inacessível.",
+      "noVideoStream": "Nenhuma faixa de vídeo válida foi encontrada no arquivo.",
+      "corruptedFile": "Arquivo corrompido ou ilegível pelo FFprobe.",
+      "ffprobeUnavailable": "FFprobe não disponível. Verifique em Configurações.",
+      "ffmpegUnavailable": "FFmpeg não disponível. Verifique em Configurações.",
+      "desktopRequired": "Execute no aplicativo desktop (Tauri) para importar arquivos locais.",
+      "proxyFailed": "Não foi possível gerar o proxy local de reprodução para este vídeo.",
+      "genericImportError": "Não foi possível ler o arquivo selecionado."
+    }
+  },
+  "player": {
+    "play": "Reproduzir (Espaço)",
+    "pause": "Pausar (Espaço)",
+    "stepBackFrame": "Voltar 1 quadro (,)",
+    "stepForwardFrame": "Avançar 1 quadro (.)",
+    "seekBack5": "Retroceder 5 segundos (Seta esquerda)",
+    "seekForward5": "Avançar 5 segundos (Seta direita)",
+    "setRangeStart": "Marcar início do trecho (I)",
+    "setRangeEnd": "Marcar fim do trecho (O)",
+    "clearRange": "Limpar trecho",
+    "rangeIn": "Início",
+    "rangeOut": "Fim",
+    "captureFrame": "Capturar frame",
+    "capturingFrame": "Capturando...",
+    "captureTooltip": "Capturar frame atual em resolução original (C)",
+    "speedLabel": "Velocidade",
+    "volumeLabel": "Volume",
+    "mute": "Silenciar (M)",
+    "unmute": "Ativar som (M)",
+    "expandView": "Visualização ampliada",
+    "closeExpanded": "Fechar visualização ampliada",
+    "timelineLabel": "Linha do tempo do vídeo",
+    "markerTooltip": "Frame #{{index}} em {{timestamp}}",
+    "preparingProxyTitle": "Preparando reprodução compatível...",
+    "preparingProxyHint": "Gerando proxy local em segundo plano sem alterar o vídeo original.",
+    "playbackErrorTitle": "Não foi possível reproduzir este arquivo diretamente.",
+    "proxyBadge": "Proxy local"
+  },
   "workspace": {
     "videos": {
       "title": "Vídeos da sessão",
-      "subtitle": "Importe gravações locais (MP4, MOV, MKV, AVI, WebM) para inspeção com FFprobe e extração de frames.",
+      "subtitle": "Importe gravações locais (MP4, MOV, MKV, AVI, WebM) para inspeção com FFprobe, reprodução e captura de frames.",
       "emptyTitle": "Nenhum vídeo importado",
       "emptyDescription": "Os arquivos originais nunca são modificados e todo o processamento ocorre localmente no seu computador.",
-      "stageNotice": "A importação interativa, validação de arquivos e player integrado serão habilitados na Etapa 2.",
+      "stageNotice": "Selecione um ou mais vídeos ou arraste arquivos para esta janela.",
       "supportedFormats": "Formatos suportados",
       "openSettingsCta": "Verificar FFmpeg e FFprobe"
     },
     "extract": {
       "title": "Motor de extração",
       "subtitle": "Selecione um vídeo e configure o método ou perfil no painel à direita.",
-      "stageNotice": "Os motores de extração (completa, intervalo, quantidade, trecho e inteligente para IA) serão habilitados nas Etapas 3 e 4."
+      "stageNotice": "Os motores de extração automática (completa, intervalo, quantidade, trecho e inteligente para IA) serão habilitados nas Etapas 3 e 4."
     },
     "gallery": {
       "title": "Galeria de frames",
       "subtitle": "Revise, compare, descarte redundâncias e adicione descrições cronológicas aos frames extraídos.",
-      "stageNotice": "A galeria virtualizada com comparação lado a lado e anotações será habilitada na Etapa 5."
+      "stageNotice": "A galeria virtualizada completa com comparação lado a lado e anotações será habilitada na Etapa 5. Os frames capturados manualmente já ficam visíveis na aba Vídeos."
     },
     "aiContext": {
       "title": "Contexto para IA",
@@ -166,6 +241,10 @@
     "shortcutInspector": "Alternar painel de parâmetros",
     "shortcutSettings": "Abrir configurações",
     "shortcutTheme": "Alternar tema claro/escuro",
+    "shortcutPlayPause": "Reproduzir / pausar vídeo",
+    "shortcutStepFrame": "Quadro anterior / próximo quadro",
+    "shortcutRange": "Marcar início (In) / fim (Out) do trecho",
+    "shortcutCapture": "Capturar frame manual atual",
     "aboutTitle": "Sobre o ExtraiFrame",
     "aboutBody": "Software desktop gratuito e open-source sob licença MIT para transformar vídeos em contexto visual organizado para inteligência artificial. Processamento 100% local e offline.",
     "close": "Fechar"

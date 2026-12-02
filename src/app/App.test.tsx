@@ -2,16 +2,13 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "@/app/App";
-import type { MediaToolsStatus, ProcessingEngine } from "@/engine";
+import type {
+  CapturedFrame,
+  MediaToolsStatus,
+  ProcessingEngine,
+  VideoMetadata,
+} from "@/engine";
 import { setInterfaceLanguage } from "@/i18n";
-
-function createTestEngine(status: MediaToolsStatus): ProcessingEngine {
-  return {
-    runtime: status.runtime,
-    checkMediaTools: vi.fn().mockResolvedValue(status),
-    probeVideo: vi.fn(),
-  };
-}
 
 const READY_DESKTOP_STATUS: MediaToolsStatus = {
   runtime: "tauri",
@@ -19,25 +16,80 @@ const READY_DESKTOP_STATUS: MediaToolsStatus = {
     available: true,
     source: "path",
     path: "C:\\ffmpeg\\bin\\ffmpeg.exe",
-    version: "ffmpeg version 7.1",
+    version: "ffmpeg version 9.1",
     error: null,
   },
   ffprobe: {
     available: true,
     source: "path",
     path: "C:\\ffmpeg\\bin\\ffprobe.exe",
-    version: "ffprobe version 7.1",
+    version: "ffprobe version 9.1",
     error: null,
   },
 };
 
-describe("App foundation", () => {
+const SAMPLE_VIDEO_META: VideoMetadata = {
+  filePath: "C:\\recordings\\checkout-bug.mp4",
+  fileName: "checkout-bug.mp4",
+  extension: "mp4",
+  fileSizeBytes: 5_242_880,
+  durationSeconds: 18.5,
+  width: 1920,
+  height: 1080,
+  fps: 60,
+  codec: "h264",
+  pixFmt: "yuv420p",
+  formatName: "mov,mp4,m4a,3gp,3g2,mj2",
+  needsProxy: false,
+};
+
+const SAMPLE_CAPTURED_FRAME: CapturedFrame = {
+  id: "frm-1",
+  videoId: "vid-1",
+  sequenceNumber: 1,
+  timestampSeconds: 0,
+  fileName: "frame_001_00-00-00-000.png",
+  filePath: "C:\\temp\\frame_001.png",
+  thumbnailPath: "C:\\temp\\thumb_001.jpg",
+  width: 1920,
+  height: 1080,
+  source: "manual",
+};
+
+function createTestEngine(
+  overrides?: Partial<ProcessingEngine>
+): ProcessingEngine {
+  return {
+    runtime: "tauri",
+    checkMediaTools: vi.fn().mockResolvedValue(READY_DESKTOP_STATUS),
+    pickVideoFiles: vi.fn().mockResolvedValue([SAMPLE_VIDEO_META.filePath]),
+    probeVideo: vi.fn().mockResolvedValue(SAMPLE_VIDEO_META),
+    preparePlaybackSource: vi.fn().mockResolvedValue({
+      originalPath: SAMPLE_VIDEO_META.filePath,
+      playbackPath: SAMPLE_VIDEO_META.filePath,
+      isProxy: false,
+    }),
+    captureManualFrame: vi.fn().mockImplementation((req) =>
+      Promise.resolve({
+        ...SAMPLE_CAPTURED_FRAME,
+        videoId: req.videoId,
+        sequenceNumber: req.sequenceNumber,
+        timestampSeconds: req.timestampSeconds,
+      })
+    ),
+    toAssetUrl: vi.fn((path: string) => `asset://localhost/${path}`),
+    subscribeFileDrop: vi.fn().mockResolvedValue(() => {}),
+    ...overrides,
+  };
+}
+
+describe("App foundation and Stage 2 workflow", () => {
   beforeEach(async () => {
     await setInterfaceLanguage("pt-BR");
   });
 
   it("renders in pt-BR by default and displays real FFmpeg/FFprobe readiness", async () => {
-    const engine = createTestEngine(READY_DESKTOP_STATUS);
+    const engine = createTestEngine();
     render(<App engine={engine} />);
 
     expect(screen.getByText("ExtraiFrame")).toBeInTheDocument();
@@ -50,7 +102,7 @@ describe("App foundation", () => {
 
   it("switches interface language live without changing exported context language", async () => {
     const user = userEvent.setup();
-    const engine = createTestEngine(READY_DESKTOP_STATUS);
+    const engine = createTestEngine();
     render(<App engine={engine} />);
 
     await waitFor(() => {
@@ -60,7 +112,6 @@ describe("App foundation", () => {
     const settingsButtons = screen.getAllByRole("button", {
       name: "Configurações",
     });
-    expect(settingsButtons.length).toBeGreaterThan(0);
     await user.click(settingsButtons[0]!);
 
     expect(
@@ -81,7 +132,7 @@ describe("App foundation", () => {
 
   it("toggles between dark and light themes", async () => {
     const user = userEvent.setup();
-    const engine = createTestEngine(READY_DESKTOP_STATUS);
+    const engine = createTestEngine();
     render(<App engine={engine} />);
 
     await waitFor(() => {
@@ -96,5 +147,29 @@ describe("App foundation", () => {
     await user.click(themeButton);
 
     expect(document.documentElement.classList.contains("dark")).toBe(false);
+  });
+
+  it("imports a local video, displays technical metadata, and captures a manual frame", async () => {
+    const user = userEvent.setup();
+    const engine = createTestEngine();
+    render(<App engine={engine} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("FFmpeg e FFprobe prontos")).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: "Selecionar vídeos" }));
+
+    expect(
+      await screen.findByText("Informações técnicas")
+    ).toBeInTheDocument();
+    expect(screen.getByText("1920 × 1080")).toBeInTheDocument();
+    expect(screen.getByText("60 fps")).toBeInTheDocument();
+    expect(screen.getByText("1 vídeos")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Capturar frame" }));
+
+    expect(await screen.findByText("#001")).toBeInTheDocument();
+    expect(screen.getByText("1 frames")).toBeInTheDocument();
   });
 });
