@@ -11,7 +11,8 @@
 - **Etapa 5 — Galeria de Frames**: **Concluída e validada integralmente**
 - **Etapa 6 — Contexto para IA *(Marco do MVP)***: **Concluída e validada integralmente**
 - **Etapa 7 — Exportações Avançadas e Mosaicos**: **Concluída e validada integralmente**
-- **Próxima etapa**: **Etapa 8 — Gravação de Tela (Windows)**
+- **Etapa 8 — Gravação de Tela (Windows)**: **Concluída e validada integralmente**
+- **Próxima etapa**: **Etapa 9 — Validação, Open-Source e Distribuição Standalone (`.exe`)**
 - **Branch**: `main`
 
 ## Diagnóstico do Ambiente Local
@@ -55,19 +56,23 @@
 - **Gerador de Mosaicos (`MosaicsWorkspace` + `mosaic.rs` + `bitmap_font.rs`, ADR-014)**: pré-visualização visual paginada em tempo real; colunas (`1–6`), limite de imagens por folha com divisão automática em múltiplas folhas (`mosaico_01`, `mosaico_02`...), largura legível por célula (`320`–`800px`), espaçamento, margens, fundo customizável, toggles de cabeçalho/numeração/timestamps/descrições, formatos `JPG`/`PNG`/`WebP` e exportação como imagem única, pasta ou ZIP. Inclui também toggle opcional para embutir `mosaico.jpg` diretamente no pacote de **Contexto para IA**.
 - **Exportação Convencional e PDF (`ExportsWorkspace` + `conventional_export.rs` + `pdf_export.rs`)**: exportação em pasta (`PNG`, `JPG`, `WebP`), pacote `ZIP` e documento `PDF 1.4` nativo (1 frame paisagem ou 2 frames retrato A4 por página com cabeçalho técnico sem caminhos do host, timestamps e observações), redimensionamento proporcional, nomenclatura customizada com tokens (`{prefix}`, `{video}`, `{index}`, `{timestamp}`, `{source}`), pré-visualização instantânea dos nomes e confirmação explícita de sobrescrita.
 
-## Verificações Executadas (Etapa 7)
+### Etapa 8 — Gravação de Tela (Windows) *(Concluída)*
+- **Captura nativa Windows (`screen_capture.rs`, ADR-015)**: enumeração Win32 de monitores conectados e janelas visíveis, captura instantânea de prévia do desktop e gravação segmentada segura via FFmpeg `gdigrab` (tela inteira/monitor, janela específica via DWM sem tela preta em apps Chromium/Electron, e região selecionada com arraste interativo e presets).
+- **Controles completos e importação automática (`ScreenRecorderDialog` + `TopBar`)**: iniciar, pausar, retomar, finalizar (concatenação lossless de segmentos em MP4 H.264) e cancelar/descartar; cronômetro em tempo real e indicador ativo persistente na barra superior; importação automática do vídeo gravado para a sessão ativa e encerramento seguro ao sair do aplicativo.
+
+## Verificações Executadas (Etapa 8)
 
 | Verificação | Resultado | Detalhe |
 |---|---|---|
 | `cargo fmt --check` | Passou | Formatação Rust consistente |
 | `cargo clippy --all-targets -- -D warnings` | Passou | 0 warnings |
-| `cargo test --manifest-path src-tauri/Cargo.toml` | Passou | 31/31 testes Rust (incluindo mosaicos multipágina pasta/ZIP, PDF 1.4 sem caminhos do host, nomenclatura customizada segura, redimensionamento e guarda de sobrescrita) |
+| `cargo test --manifest-path src-tauri/Cargo.toml` | Passou | 35/35 testes Rust (incluindo enumeração Win32 real de monitores/janelas, normalização de regiões, argumentos `gdigrab` sem shell e concatenação lossless de segmentos MP4) |
 | `cargo build --manifest-path src-tauri/Cargo.toml` | Passou | Binário desktop compilado |
 | `npm.cmd run typecheck` | Passou | 0 erros (`tsc --noEmit`) |
 | `npm.cmd run lint` | Passou | 0 erros, 0 warnings (`eslint .`) |
-| `npm.cmd run test` | Passou | 6 suites, 21/21 testes Vitest (incluindo estimadores de mosaico/nomenclatura e fluxo completo de Mosaicos e Exportações PDF/imagens) |
+| `npm.cmd run test` | Passou | 6 suites, 22/22 testes Vitest (incluindo fluxo completo da Etapa 8: gravação, pausa, retomada, finalização e importação automática) |
 | `npm.cmd run build` | Passou | Bundle de produção Vite gerado em `dist/` |
 
 ## Próximas Atividades
 
-1. **Etapa 8 — Gravação de Tela (Windows)**: captura nativa de tela no Windows (tela inteira, janela específica ou região selecionada), controles de iniciar, pausar, retomar e finalizar, cronômetro e indicador visual ativo, e importação automática da gravação para o fluxo principal do ExtraiFrame.
+1. **Etapa 9 — Validação, Open-Source e Distribuição Standalone (`.exe`)**: documentação open-source completa (`README.md`, `README.en.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, `ROADMAP.md`, `THIRD_PARTY_LICENSES.md`, templates de issues/PR), workflow de CI no GitHub Actions, empacotamento standalone Windows NSIS `.exe` com FFmpeg/FFprobe embutidos, verificação de WebView2, testes de desempenho/segurança e validação final do instalador.

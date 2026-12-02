@@ -62,10 +62,11 @@ O desenvolvimento segue 9 etapas incrementais. Cada etapa deve deixar o aplicati
 - [x] Exportação convencional (`ExportsWorkspace` + `conventional_export.rs` + `pdf_export.rs`) em pasta de imagens (`PNG`, `JPG`, `WebP`), pacote `ZIP` e documento `PDF 1.4` cronológico (1 frame paisagem ou 2 frames retrato A4 por página, com cabeçalho técnico sem caminhos do host, timestamps e notas)
 - [x] Redimensionamento proporcional (`original`, `1080p`, `720p`, `480p`), controle de qualidade, nomenclatura customizada com tokens (`{prefix}`, `{video}`, `{index}`, `{timestamp}`, `{source}`), pré-visualização instantânea dos nomes e confirmação antes de sobrescrever destinos existentes
 
-## Etapa 8 — Gravação de Tela (Windows)
-- Captura nativa no Windows (tela inteira, janela específica, região selecionada) usando backend nativo/FFmpeg `gdigrab` ou Windows Graphics Capture
-- Controles de iniciar, pausar, retomar e finalizar, cronômetro e indicador ativo
-- Importação automática do vídeo gravado para o fluxo principal
+## Etapa 8 — Gravação de Tela (Windows) *(Concluída e validada)*
+- [x] Enumeração nativa Win32 (sem dependências extras) de monitores conectados e janelas visíveis + captura de prévia do desktop para seleção visual da área de gravação (`screen_capture.rs`)
+- [x] Três modos de captura via FFmpeg `gdigrab` (tela inteira / monitor específico / todos os monitores, janela específica via bounding box do compositor DWM evitando tela preta em apps Chromium/Electron, e região selecionada com arraste interativo na prévia, coordenadas numéricas e presets rápidos)
+- [x] Gravação segmentada com controles reais de **iniciar**, **pausar**, **retomar**, **finalizar** (concatenação lossless em MP4 H.264 `yuv420p` `+faststart`) e **cancelar/descartar**, além de cronômetro em tempo real e indicador ativo permanente na barra superior (`TopBar`)
+- [x] Importação automática do vídeo gravado para a sessão ativa do ExtraiFrame (aba Vídeos com metadados FFprobe e player prontos) e limpeza segura de processos/temporários ao cancelar ou encerrar o app
 
 ## Etapa 9 — Validação, Open-Source e Distribuição
 - Documentação open-source completa (`README.md`, `README.en.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, `ROADMAP.md`, `THIRD_PARTY_LICENSES.md`, templates de issues/PR)

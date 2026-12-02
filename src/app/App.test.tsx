@@ -181,6 +181,71 @@ function createTestEngine(
             : ["frame_001_00-00-01.png", "frame_002_00-00-02.png"],
       })
     ),
+    listCaptureSources: vi.fn().mockResolvedValue({
+      supported: true,
+      virtualBounds: { x: 0, y: 0, width: 1920, height: 1080 },
+      displays: [
+        {
+          id: "display-1",
+          name: "Display 1",
+          x: 0,
+          y: 0,
+          width: 1920,
+          height: 1080,
+          isPrimary: true,
+        },
+      ],
+      windows: [
+        {
+          id: "win-100",
+          title: "Painel Admin — Chrome",
+          x: 100,
+          y: 80,
+          width: 1280,
+          height: 800,
+        },
+      ],
+    }),
+    captureDesktopPreview: vi.fn().mockResolvedValue({
+      filePath: "C:\\temp\\desktop_preview.jpg",
+      bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+    }),
+    startScreenRecording: vi.fn().mockResolvedValue({
+      state: "recording",
+      elapsedMs: 0,
+      segmentsCount: 1,
+      region: { x: 0, y: 0, width: 1920, height: 1080 },
+      fps: 30,
+    }),
+    pauseScreenRecording: vi.fn().mockResolvedValue({
+      state: "paused",
+      elapsedMs: 3200,
+      segmentsCount: 1,
+      region: { x: 0, y: 0, width: 1920, height: 1080 },
+      fps: 30,
+    }),
+    resumeScreenRecording: vi.fn().mockResolvedValue({
+      state: "recording",
+      elapsedMs: 3200,
+      segmentsCount: 2,
+      region: { x: 0, y: 0, width: 1920, height: 1080 },
+      fps: 30,
+    }),
+    stopScreenRecording: vi.fn().mockResolvedValue({
+      filePath: SAMPLE_VIDEO_META.filePath,
+      fileName: SAMPLE_VIDEO_META.fileName,
+      elapsedMs: 5400,
+      segmentsCount: 2,
+      fileSizeBytes: SAMPLE_VIDEO_META.fileSizeBytes,
+    }),
+    cancelScreenRecording: vi.fn().mockResolvedValue(undefined),
+    getScreenRecordingStatus: vi.fn().mockResolvedValue({
+      state: "idle",
+      elapsedMs: 0,
+      segmentsCount: 0,
+      region: null,
+      fps: 0,
+    }),
     subscribeExtractionProgress: vi.fn().mockResolvedValue(() => {}),
     toAssetUrl: vi.fn((path: string) => `asset://localhost/${path}`),
     subscribeFileDrop: vi.fn().mockResolvedValue(() => {}),
@@ -599,5 +664,55 @@ describe("App foundation, Stage 2, and Stage 3 extraction workflow", () => {
       }),
       expect.anything()
     );
+  });
+
+  it("records screen with pause/resume controls and auto-imports the recorded video", async () => {
+    const user = userEvent.setup();
+    const engine = createTestEngine();
+    render(<App engine={engine} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("FFmpeg e FFprobe prontos")).toBeInTheDocument();
+    });
+
+    // Open screen recorder dialog from TopBar
+    await user.click(screen.getByRole("button", { name: "Gravar tela" }));
+    expect(
+      await screen.findByRole("heading", { name: "Gravação de tela (Windows)" })
+    ).toBeInTheDocument();
+
+    // Switch to Window mode and verify detected window appears
+    await user.click(screen.getByRole("button", { name: "Janela específica" }));
+    expect(
+      await screen.findByText("Painel Admin — Chrome (1280×800)")
+    ).toBeInTheDocument();
+
+    // Switch to Region mode and apply preset
+    await user.click(screen.getByRole("button", { name: "Região selecionada" }));
+    await user.click(screen.getByRole("button", { name: "1280×720 Centro" }));
+
+    // Start -> Pause -> Resume -> Stop & auto-import
+    await user.click(screen.getByRole("button", { name: "Iniciar gravação" }));
+    expect(await screen.findByText("Gravando")).toBeInTheDocument();
+    expect(screen.getByTestId("topbar-recording-pill")).toBeInTheDocument();
+
+    const pauseButtons = screen.getAllByRole("button", { name: "Pausar" });
+    await user.click(pauseButtons[pauseButtons.length - 1]!);
+    expect(await screen.findByText("Pausado")).toBeInTheDocument();
+
+    const resumeButtons = screen.getAllByRole("button", { name: "Retomar" });
+    await user.click(resumeButtons[resumeButtons.length - 1]!);
+    expect(await screen.findByText("Gravando")).toBeInTheDocument();
+
+    const stopButtons = screen.getAllByRole("button", {
+      name: "Finalizar e importar",
+    });
+    await user.click(stopButtons[stopButtons.length - 1]!);
+
+    // Recorded video is auto-imported into Videos with technical metadata
+    expect(
+      await screen.findByText("Informações técnicas")
+    ).toBeInTheDocument();
+    expect(screen.getByText("1 vídeos")).toBeInTheDocument();
   });
 });

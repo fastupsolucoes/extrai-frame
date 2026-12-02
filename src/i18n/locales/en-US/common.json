@@ -668,6 +668,60 @@
       "desktopRequiredError": "Disk export requires the Tauri desktop application."
     }
   },
+  "recording": {
+    "title": "Screen Recording (Windows)",
+    "subtitle": "Capture full screen, a specific window, or a selected region and automatically import it into ExtraiFrame.",
+    "refreshSources": "Refresh screens",
+    "stateRecording": "Recording",
+    "statePaused": "Paused",
+    "segmentsLabel": "{{count}} segment(s)",
+    "primaryBadge": "Primary",
+    "allDisplaysOption": "All displays",
+    "noWindowsFound": "No visible windows found. Click Refresh screens.",
+    "windowVisibleHint": "Captures the window bounds from the Windows compositor (prevents black frames on Chromium/Electron apps). Keep the window visible while recording.",
+    "regionDragHint": "Drag on the preview below to draw a region or adjust coordinates:",
+    "previewLabel": "Capture area preview",
+    "loadingPreview": "Capturing screen preview...",
+    "previewUnavailable": "Preview unavailable in this environment.",
+    "autoImportNote": "When finished, the recorded MP4 is automatically imported into Videos.",
+    "modes": {
+      "fullScreen": "Full screen",
+      "window": "Specific window",
+      "region": "Selected region"
+    },
+    "fields": {
+      "displayLabel": "Display",
+      "windowLabel": "Open window",
+      "widthLabel": "Width",
+      "heightLabel": "Height",
+      "labelName": "Recording name",
+      "fpsLabel": "Frame rate",
+      "drawMouse": "Capture mouse cursor"
+    },
+    "presets": {
+      "center720": "1280×720 Center",
+      "leftHalf": "Left half",
+      "rightHalf": "Right half",
+      "full": "Full screen"
+    },
+    "actions": {
+      "start": "Start recording",
+      "pause": "Pause",
+      "resume": "Resume",
+      "stopAndImport": "Stop & import",
+      "discard": "Cancel and discard recording",
+      "hideWindow": "Hide panel"
+    },
+    "errors": {
+      "loadSourcesFailed": "Could not enumerate displays and windows.",
+      "ffmpegUnavailable": "FFmpeg is unavailable for screen recording. Check Settings.",
+      "unsupportedPlatform": "Native screen recording is currently available on Windows only.",
+      "desktopRequired": "Screen recording requires the Tauri desktop application.",
+      "startFailed": "Could not start screen recording.",
+      "stopFailed": "Failed to finalize and save the recording.",
+      "actionFailed": "Could not update screen recording state."
+    }
+  },
   "errors": {
     "mediaCheckFailed": "Could not verify FFmpeg and FFprobe.",
     "featureNotAvailableYet": "Feature planned for a subsequent roadmap stage."

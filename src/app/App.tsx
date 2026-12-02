@@ -20,6 +20,7 @@ import {
   type ProcessingEngine,
 } from "@/engine";
 import { HelpDialog } from "@/features/help/HelpDialog";
+import { ScreenRecorderDialog } from "@/features/recording/ScreenRecorderDialog";
 import { SettingsView } from "@/features/settings/SettingsView";
 import { WorkspaceView } from "@/features/workspace/WorkspaceView";
 import { formatFileSize } from "@/lib/format";
@@ -47,13 +48,19 @@ function AppShell({
     isDraggingFiles,
     extractionEstimate,
     extractionJob,
+    recordingStatus,
+    recordingBusy,
     pickAndImportVideos,
     startExtraction,
+    pauseScreenRecording,
+    resumeScreenRecording,
+    stopScreenRecording,
   } = useSession();
 
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(true);
   const [helpOpen, setHelpOpen] = useState<boolean>(false);
+  const [recorderOpen, setRecorderOpen] = useState<boolean>(false);
   const [confirmExtractOpen, setConfirmExtractOpen] = useState<boolean>(false);
   const [mediaStatus, setMediaStatus] = useState<MediaToolsStatus | null>(null);
   const [checkingMedia, setCheckingMedia] = useState<boolean>(false);
@@ -137,17 +144,39 @@ function AppShell({
     void startExtraction();
   };
 
+  const handlePauseOrResumeRecording = () => {
+    if (recordingStatus.state === "recording") {
+      void pauseScreenRecording();
+    } else if (recordingStatus.state === "paused") {
+      void resumeScreenRecording();
+    }
+  };
+
+  const handleTopBarStopRecording = () => {
+    void stopScreenRecording().then((res) => {
+      if (res) {
+        setRecorderOpen(false);
+        onSelectSection("videos");
+      }
+    });
+  };
+
   return (
     <TooltipProvider delayDuration={350}>
       <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-[var(--background)] text-[var(--foreground)]">
         <TopBar
           sidebarOpen={sidebarOpen}
           inspectorOpen={inspectorOpen}
+          recordingStatus={recordingStatus}
+          recordingBusy={recordingBusy}
           onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
           onToggleInspector={() => setInspectorOpen((prev) => !prev)}
           onOpenSettings={() => onSelectSection("settings")}
           onOpenHelp={() => setHelpOpen(true)}
           onImportVideo={handleTopBarImport}
+          onOpenRecorder={() => setRecorderOpen(true)}
+          onPauseOrResumeRecording={handlePauseOrResumeRecording}
+          onStopRecording={handleTopBarStopRecording}
         />
 
         <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -197,6 +226,12 @@ function AppShell({
         />
 
         <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
+
+        <ScreenRecorderDialog
+          open={recorderOpen}
+          onOpenChange={setRecorderOpen}
+          onRecordingImported={() => onSelectSection("videos")}
+        />
 
         {/* Confirmation Dialog for Full / High-Volume Extraction */}
         <Dialog open={confirmExtractOpen} onOpenChange={setConfirmExtractOpen}>

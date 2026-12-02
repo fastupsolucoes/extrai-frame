@@ -668,6 +668,60 @@
       "desktopRequiredError": "A exportação em disco requer o aplicativo desktop Tauri."
     }
   },
+  "recording": {
+    "title": "Gravação de tela (Windows)",
+    "subtitle": "Capture a tela inteira, uma janela específica ou uma região selecionada e importe automaticamente para o ExtraiFrame.",
+    "refreshSources": "Atualizar telas",
+    "stateRecording": "Gravando",
+    "statePaused": "Pausado",
+    "segmentsLabel": "{{count}} segmento(s)",
+    "primaryBadge": "Principal",
+    "allDisplaysOption": "Todos os monitores",
+    "noWindowsFound": "Nenhuma janela visível encontrada. Clique em Atualizar telas.",
+    "windowVisibleHint": "Captura a área da janela no compositor do Windows (evita tela preta em apps Chromium/Electron). Mantenha a janela visível durante a gravação.",
+    "regionDragHint": "Arraste sobre a prévia abaixo para desenhar a região ou use os ajustes:",
+    "previewLabel": "Prévia da área de captura",
+    "loadingPreview": "Capturando prévia da tela...",
+    "previewUnavailable": "Prévia indisponível neste ambiente.",
+    "autoImportNote": "Ao finalizar, o vídeo MP4 é importado automaticamente para a aba Vídeos.",
+    "modes": {
+      "fullScreen": "Tela inteira",
+      "window": "Janela específica",
+      "region": "Região selecionada"
+    },
+    "fields": {
+      "displayLabel": "Monitor",
+      "windowLabel": "Janela aberta",
+      "widthLabel": "Largura",
+      "heightLabel": "Altura",
+      "labelName": "Nome da gravação",
+      "fpsLabel": "Taxa de quadros",
+      "drawMouse": "Capturar cursor do mouse"
+    },
+    "presets": {
+      "center720": "1280×720 Centro",
+      "leftHalf": "Metade esquerda",
+      "rightHalf": "Metade direita",
+      "full": "Tela cheia"
+    },
+    "actions": {
+      "start": "Iniciar gravação",
+      "pause": "Pausar",
+      "resume": "Retomar",
+      "stopAndImport": "Finalizar e importar",
+      "discard": "Cancelar e descartar gravação",
+      "hideWindow": "Minimizar painel"
+    },
+    "errors": {
+      "loadSourcesFailed": "Não foi possível listar monitores e janelas.",
+      "ffmpegUnavailable": "FFmpeg não encontrado para gravar a tela. Verifique em Configurações.",
+      "unsupportedPlatform": "A gravação nativa de tela está disponível apenas no Windows nesta versão.",
+      "desktopRequired": "A gravação de tela requer o aplicativo desktop Tauri.",
+      "startFailed": "Não foi possível iniciar a gravação de tela.",
+      "stopFailed": "Falha ao finalizar e salvar a gravação.",
+      "actionFailed": "Não foi possível atualizar o estado da gravação."
+    }
+  },
   "errors": {
     "mediaCheckFailed": "Não foi possível verificar FFmpeg e FFprobe.",
     "featureNotAvailableYet": "Recurso planejado para uma etapa posterior do roadmap."

@@ -13,6 +13,7 @@ import {
   type ContextExportResult,
   type ConventionalExportRequest,
   type ConventionalExportResult,
+  type DesktopPreviewSnapshot,
   type ExtractionEstimate,
   type ExtractionRequest,
   type ExtractionResult,
@@ -21,6 +22,10 @@ import {
   type MosaicExportResult,
   type ProcessingEngine,
   type SaveFileOptions,
+  type ScreenCaptureSources,
+  type ScreenRecordingRequest,
+  type ScreenRecordingResult,
+  type ScreenRecordingStatus,
   type SmartExtractionOptions,
   type SmartProfile,
 } from "@/engine";
@@ -56,6 +61,14 @@ const INITIAL_JOB_STATE: ExtractionJobState = {
   errorDetail: null,
   cancelled: false,
   lastResult: null,
+};
+
+const INITIAL_RECORDING_STATUS: ScreenRecordingStatus = {
+  state: "idle",
+  elapsedMs: 0,
+  segmentsCount: 0,
+  region: null,
+  fps: 0,
 };
 
 function toSessionFrame(frame: CapturedFrame): SessionFrame {
@@ -157,6 +170,10 @@ export function SessionProvider({
   const [estimateError, setEstimateError] = useState<string | null>(null);
   const [extractionJob, setExtractionJob] =
     useState<ExtractionJobState>(INITIAL_JOB_STATE);
+  const [recordingStatus, setRecordingStatus] = useState<ScreenRecordingStatus>(
+    INITIAL_RECORDING_STATUS
+  );
+  const [recordingBusy, setRecordingBusy] = useState<boolean>(false);
 
   const videosRef = useRef<SessionVideo[]>([]);
   videosRef.current = videos;
@@ -751,6 +768,95 @@ export function SessionProvider({
     [engine, mediaConfig]
   );
 
+  // Live chronometer tick while screen recording is active
+  useEffect(() => {
+    if (recordingStatus.state !== "recording") return;
+    const interval = window.setInterval(() => {
+      setRecordingStatus((prev) =>
+        prev.state === "recording"
+          ? { ...prev, elapsedMs: prev.elapsedMs + 250 }
+          : prev
+      );
+    }, 250);
+    return () => window.clearInterval(interval);
+  }, [recordingStatus.state]);
+
+  const listCaptureSources = useCallback(
+    (): Promise<ScreenCaptureSources> => engine.listCaptureSources(),
+    [engine]
+  );
+
+  const captureDesktopPreview = useCallback(
+    (): Promise<DesktopPreviewSnapshot> =>
+      engine.captureDesktopPreview(mediaConfig),
+    [engine, mediaConfig]
+  );
+
+  const startScreenRecording = useCallback(
+    async (
+      request: ScreenRecordingRequest
+    ): Promise<ScreenRecordingStatus> => {
+      setRecordingBusy(true);
+      try {
+        const status = await engine.startScreenRecording(request, mediaConfig);
+        setRecordingStatus(status);
+        return status;
+      } finally {
+        setRecordingBusy(false);
+      }
+    },
+    [engine, mediaConfig]
+  );
+
+  const pauseScreenRecording =
+    useCallback(async (): Promise<ScreenRecordingStatus> => {
+      setRecordingBusy(true);
+      try {
+        const status = await engine.pauseScreenRecording();
+        setRecordingStatus(status);
+        return status;
+      } finally {
+        setRecordingBusy(false);
+      }
+    }, [engine]);
+
+  const resumeScreenRecording =
+    useCallback(async (): Promise<ScreenRecordingStatus> => {
+      setRecordingBusy(true);
+      try {
+        const status = await engine.resumeScreenRecording();
+        setRecordingStatus(status);
+        return status;
+      } finally {
+        setRecordingBusy(false);
+      }
+    }, [engine]);
+
+  const stopScreenRecording =
+    useCallback(async (): Promise<ScreenRecordingResult | null> => {
+      setRecordingBusy(true);
+      try {
+        const result = await engine.stopScreenRecording();
+        setRecordingStatus(INITIAL_RECORDING_STATUS);
+        if (result?.filePath) {
+          await importVideoPaths([result.filePath]);
+        }
+        return result;
+      } finally {
+        setRecordingBusy(false);
+      }
+    }, [engine, importVideoPaths]);
+
+  const cancelScreenRecording = useCallback(async (): Promise<void> => {
+    setRecordingBusy(true);
+    try {
+      await engine.cancelScreenRecording();
+      setRecordingStatus(INITIAL_RECORDING_STATUS);
+    } finally {
+      setRecordingBusy(false);
+    }
+  }, [engine]);
+
   const allActiveVideoFrames = useMemo(
     () =>
       activeVideoId ? frames.filter((f) => f.videoId === activeVideoId) : [],
@@ -790,6 +896,8 @@ export function SessionProvider({
       estimating,
       estimateError,
       extractionJob,
+      recordingStatus,
+      recordingBusy,
       pickAndImportVideos,
       importVideoPaths,
       selectVideo,
@@ -814,6 +922,13 @@ export function SessionProvider({
       exportAiContext,
       exportMosaic,
       exportConventional,
+      listCaptureSources,
+      captureDesktopPreview,
+      startScreenRecording,
+      pauseScreenRecording,
+      resumeScreenRecording,
+      stopScreenRecording,
+      cancelScreenRecording,
       toAssetUrl,
     }),
     [
@@ -833,6 +948,8 @@ export function SessionProvider({
       estimating,
       estimateError,
       extractionJob,
+      recordingStatus,
+      recordingBusy,
       pickAndImportVideos,
       importVideoPaths,
       selectVideo,
@@ -857,6 +974,13 @@ export function SessionProvider({
       exportAiContext,
       exportMosaic,
       exportConventional,
+      listCaptureSources,
+      captureDesktopPreview,
+      startScreenRecording,
+      pauseScreenRecording,
+      resumeScreenRecording,
+      stopScreenRecording,
+      cancelScreenRecording,
       toAssetUrl,
     ]
   );

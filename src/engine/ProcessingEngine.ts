@@ -5,6 +5,7 @@ import type {
   ContextExportResult,
   ConventionalExportRequest,
   ConventionalExportResult,
+  DesktopPreviewSnapshot,
   ExtractionEstimate,
   ExtractionProgressEvent,
   ExtractionRequest,
@@ -16,6 +17,10 @@ import type {
   PlaybackSource,
   RuntimeKind,
   SaveFileOptions,
+  ScreenCaptureSources,
+  ScreenRecordingRequest,
+  ScreenRecordingResult,
+  ScreenRecordingStatus,
   VideoMetadata,
 } from "@/engine/types";
 
@@ -58,6 +63,19 @@ export interface ProcessingEngine {
     request: ConventionalExportRequest,
     config?: MediaToolsConfig
   ): Promise<ConventionalExportResult>;
+  listCaptureSources(): Promise<ScreenCaptureSources>;
+  captureDesktopPreview(
+    config?: MediaToolsConfig
+  ): Promise<DesktopPreviewSnapshot>;
+  startScreenRecording(
+    request: ScreenRecordingRequest,
+    config?: MediaToolsConfig
+  ): Promise<ScreenRecordingStatus>;
+  pauseScreenRecording(): Promise<ScreenRecordingStatus>;
+  resumeScreenRecording(): Promise<ScreenRecordingStatus>;
+  stopScreenRecording(): Promise<ScreenRecordingResult>;
+  cancelScreenRecording(): Promise<void>;
+  getScreenRecordingStatus(): Promise<ScreenRecordingStatus>;
   subscribeExtractionProgress(
     onProgress: (event: ExtractionProgressEvent) => void
   ): Promise<() => void>;

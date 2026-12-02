@@ -12,6 +12,7 @@ import {
   type ContextExportResult,
   type ConventionalExportRequest,
   type ConventionalExportResult,
+  type DesktopPreviewSnapshot,
   type ExtractionEstimate,
   type ExtractionProgressEvent,
   type ExtractionRequest,
@@ -23,6 +24,10 @@ import {
   type PlaybackSource,
   type RuntimeKind,
   type SaveFileOptions,
+  type ScreenCaptureSources,
+  type ScreenRecordingRequest,
+  type ScreenRecordingResult,
+  type ScreenRecordingStatus,
   type VideoMetadata,
 } from "@/engine/types";
 
@@ -251,6 +256,91 @@ export class TauriProcessingEngine implements ProcessingEngine {
       request,
       config: normalizeConfig(config),
     });
+  }
+
+  async listCaptureSources(): Promise<ScreenCaptureSources> {
+    if (!isTauriRuntime()) {
+      return {
+        supported: false,
+        virtualBounds: { x: 0, y: 0, width: 1920, height: 1080 },
+        displays: [],
+        windows: [],
+      };
+    }
+
+    return invoke<ScreenCaptureSources>("list_capture_sources");
+  }
+
+  async captureDesktopPreview(
+    config?: MediaToolsConfig
+  ): Promise<DesktopPreviewSnapshot> {
+    if (!isTauriRuntime()) {
+      throw new Error("DESKTOP_RUNTIME_REQUIRED");
+    }
+
+    return invoke<DesktopPreviewSnapshot>("capture_desktop_preview", {
+      config: normalizeConfig(config),
+    });
+  }
+
+  async startScreenRecording(
+    request: ScreenRecordingRequest,
+    config?: MediaToolsConfig
+  ): Promise<ScreenRecordingStatus> {
+    if (!isTauriRuntime()) {
+      throw new Error("DESKTOP_RUNTIME_REQUIRED");
+    }
+
+    return invoke<ScreenRecordingStatus>("start_screen_recording", {
+      request,
+      config: normalizeConfig(config),
+    });
+  }
+
+  async pauseScreenRecording(): Promise<ScreenRecordingStatus> {
+    if (!isTauriRuntime()) {
+      throw new Error("DESKTOP_RUNTIME_REQUIRED");
+    }
+
+    return invoke<ScreenRecordingStatus>("pause_screen_recording");
+  }
+
+  async resumeScreenRecording(): Promise<ScreenRecordingStatus> {
+    if (!isTauriRuntime()) {
+      throw new Error("DESKTOP_RUNTIME_REQUIRED");
+    }
+
+    return invoke<ScreenRecordingStatus>("resume_screen_recording");
+  }
+
+  async stopScreenRecording(): Promise<ScreenRecordingResult> {
+    if (!isTauriRuntime()) {
+      throw new Error("DESKTOP_RUNTIME_REQUIRED");
+    }
+
+    return invoke<ScreenRecordingResult>("stop_screen_recording");
+  }
+
+  async cancelScreenRecording(): Promise<void> {
+    if (!isTauriRuntime()) {
+      return;
+    }
+
+    await invoke<void>("cancel_screen_recording");
+  }
+
+  async getScreenRecordingStatus(): Promise<ScreenRecordingStatus> {
+    if (!isTauriRuntime()) {
+      return {
+        state: "idle",
+        elapsedMs: 0,
+        segmentsCount: 0,
+        region: null,
+        fps: 0,
+      };
+    }
+
+    return invoke<ScreenRecordingStatus>("get_screen_recording_status");
   }
 
   async subscribeExtractionProgress(

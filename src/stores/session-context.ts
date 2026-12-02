@@ -5,6 +5,7 @@ import type {
   ContextExportResult,
   ConventionalExportRequest,
   ConventionalExportResult,
+  DesktopPreviewSnapshot,
   ExtractionEstimate,
   ExtractionMode,
   ExtractionProgressEvent,
@@ -15,6 +16,10 @@ import type {
   RangeSubMode,
   ResolutionPreset,
   SaveFileOptions,
+  ScreenCaptureSources,
+  ScreenRecordingRequest,
+  ScreenRecordingResult,
+  ScreenRecordingStatus,
   SmartExtractionOptions,
   SmartProfile,
   VideoMetadata,
@@ -85,6 +90,8 @@ export interface SessionContextValue {
   estimating: boolean;
   estimateError: string | null;
   extractionJob: ExtractionJobState;
+  recordingStatus: ScreenRecordingStatus;
+  recordingBusy: boolean;
   pickAndImportVideos: () => Promise<void>;
   importVideoPaths: (paths: string[]) => Promise<void>;
   selectVideo: (videoId: string) => void;
@@ -123,6 +130,15 @@ export interface SessionContextValue {
   exportConventional: (
     request: ConventionalExportRequest
   ) => Promise<ConventionalExportResult>;
+  listCaptureSources: () => Promise<ScreenCaptureSources>;
+  captureDesktopPreview: () => Promise<DesktopPreviewSnapshot>;
+  startScreenRecording: (
+    request: ScreenRecordingRequest
+  ) => Promise<ScreenRecordingStatus>;
+  pauseScreenRecording: () => Promise<ScreenRecordingStatus>;
+  resumeScreenRecording: () => Promise<ScreenRecordingStatus>;
+  stopScreenRecording: () => Promise<ScreenRecordingResult | null>;
+  cancelScreenRecording: () => Promise<void>;
   toAssetUrl: (filePath: string) => string;
 }
 

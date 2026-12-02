@@ -367,6 +367,72 @@ export interface ConventionalExportResult {
   filesWritten: string[];
 }
 
+export type ScreenCaptureMode = "fullScreen" | "window" | "region";
+
+export interface ScreenRegion {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface DisplayInfo {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  isPrimary: boolean;
+}
+
+export interface WindowInfo {
+  id: string;
+  title: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface ScreenCaptureSources {
+  supported: boolean;
+  virtualBounds: ScreenRegion;
+  displays: DisplayInfo[];
+  windows: WindowInfo[];
+}
+
+export interface DesktopPreviewSnapshot {
+  filePath: string;
+  bounds: ScreenRegion;
+}
+
+export interface ScreenRecordingRequest {
+  mode: ScreenCaptureMode;
+  region: ScreenRegion;
+  fps: number;
+  drawMouse: boolean;
+  label: string;
+}
+
+export type ScreenRecordingState = "idle" | "recording" | "paused";
+
+export interface ScreenRecordingStatus {
+  state: ScreenRecordingState;
+  elapsedMs: number;
+  segmentsCount: number;
+  region: ScreenRegion | null;
+  fps: number;
+}
+
+export interface ScreenRecordingResult {
+  filePath: string;
+  fileName: string;
+  elapsedMs: number;
+  segmentsCount: number;
+  fileSizeBytes: number;
+}
+
 export interface SaveFileOptions {
   title?: string;
   defaultPath?: string;
