@@ -1,0 +1,2 @@
+# Local FFmpeg and FFprobe binaries for packaging can be placed here.
+# Binaries are ignored by git; see docs/ARCHITECTURE.md for licensing and packaging guidelines.
