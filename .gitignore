@@ -27,7 +27,7 @@ tmp/
 temp/
 *.tmp
 extraiframe-temp/
-exports/
+/exports/
 
 # Personal videos & test media (keep repository clean and private)
 *.mp4

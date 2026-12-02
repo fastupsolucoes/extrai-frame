@@ -10,7 +10,8 @@
 - **Etapa 4 — Extração Inteligente para IA**: **Concluída e validada integralmente**
 - **Etapa 5 — Galeria de Frames**: **Concluída e validada integralmente**
 - **Etapa 6 — Contexto para IA *(Marco do MVP)***: **Concluída e validada integralmente**
-- **Próxima etapa**: **Etapa 7 — Exportações Avançadas e Mosaicos**
+- **Etapa 7 — Exportações Avançadas e Mosaicos**: **Concluída e validada integralmente**
+- **Próxima etapa**: **Etapa 8 — Gravação de Tela (Windows)**
 - **Branch**: `main`
 
 ## Diagnóstico do Ambiente Local
@@ -50,19 +51,23 @@
 - **Curadoria final no pacote**: inclusão/exclusão de frames, filtro rápido de importantes, reordenação manual com reset cronológico, limite máximo de imagens, estimativa de tamanho e edição sincronizada de descrições/observações.
 - **Exportação segura e privada em Rust (`context_export.rs`, ADR-013)**: geração de `README.md`, `contexto.md`, `instrucoes.txt`, `manifesto.json` e `frames/` apenas com caminhos relativos (zero caminhos absolutos do host), suporte a pasta de contexto, pasta de projeto, pacote ZIP (`zip` crate), Markdown isolado, JSON isolado, cópia de instruções para clipboard, conversão/redimensionamento opcional (`PNG`/`JPG`/`WebP`, `original`/`1080p`/`720p`/`480p`), sanitização de nomes contra path traversal/nomes reservados Windows e diálogo de confirmação antes de sobrescrever destinos existentes.
 
-## Verificações Executadas (Etapa 6)
+### Etapa 7 — Exportações Avançadas e Mosaicos *(Concluída)*
+- **Gerador de Mosaicos (`MosaicsWorkspace` + `mosaic.rs` + `bitmap_font.rs`, ADR-014)**: pré-visualização visual paginada em tempo real; colunas (`1–6`), limite de imagens por folha com divisão automática em múltiplas folhas (`mosaico_01`, `mosaico_02`...), largura legível por célula (`320`–`800px`), espaçamento, margens, fundo customizável, toggles de cabeçalho/numeração/timestamps/descrições, formatos `JPG`/`PNG`/`WebP` e exportação como imagem única, pasta ou ZIP. Inclui também toggle opcional para embutir `mosaico.jpg` diretamente no pacote de **Contexto para IA**.
+- **Exportação Convencional e PDF (`ExportsWorkspace` + `conventional_export.rs` + `pdf_export.rs`)**: exportação em pasta (`PNG`, `JPG`, `WebP`), pacote `ZIP` e documento `PDF 1.4` nativo (1 frame paisagem ou 2 frames retrato A4 por página com cabeçalho técnico sem caminhos do host, timestamps e observações), redimensionamento proporcional, nomenclatura customizada com tokens (`{prefix}`, `{video}`, `{index}`, `{timestamp}`, `{source}`), pré-visualização instantânea dos nomes e confirmação explícita de sobrescrita.
+
+## Verificações Executadas (Etapa 7)
 
 | Verificação | Resultado | Detalhe |
 |---|---|---|
 | `cargo fmt --check` | Passou | Formatação Rust consistente |
 | `cargo clippy --all-targets -- -D warnings` | Passou | 0 warnings |
-| `cargo test --manifest-path src-tauri/Cargo.toml` | Passou | 27/27 testes Rust (incluindo sanitização de slugs, exportação pasta/ZIP em `pt-BR` e `en-US`, guarda de sobrescrita e verificação de zero vazamento de caminhos do host) |
+| `cargo test --manifest-path src-tauri/Cargo.toml` | Passou | 31/31 testes Rust (incluindo mosaicos multipágina pasta/ZIP, PDF 1.4 sem caminhos do host, nomenclatura customizada segura, redimensionamento e guarda de sobrescrita) |
 | `cargo build --manifest-path src-tauri/Cargo.toml` | Passou | Binário desktop compilado |
 | `npm.cmd run typecheck` | Passou | 0 erros (`tsc --noEmit`) |
 | `npm.cmd run lint` | Passou | 0 erros, 0 warnings (`eslint .`) |
-| `npm.cmd run test` | Passou | 5 suites, 18/18 testes Vitest (incluindo templates, privacidade das pré-visualizações e fluxo completo da Etapa 6 com sobrescrita) |
+| `npm.cmd run test` | Passou | 6 suites, 21/21 testes Vitest (incluindo estimadores de mosaico/nomenclatura e fluxo completo de Mosaicos e Exportações PDF/imagens) |
 | `npm.cmd run build` | Passou | Bundle de produção Vite gerado em `dist/` |
 
 ## Próximas Atividades
 
-1. **Etapa 7 — Exportações Avançadas e Mosaicos**: gerador de mosaicos (Contact Sheets) configurável (colunas, imagens por mosaico, resolução legível, espaçamento, margens, fundo, numeração, timestamps, descrições e divisão automática em múltiplos mosaicos) e exportações convencionais em JPG, PNG, WebP, ZIP e PDF com redimensionamento proporcional e nomenclatura customizada.
+1. **Etapa 8 — Gravação de Tela (Windows)**: captura nativa de tela no Windows (tela inteira, janela específica ou região selecionada), controles de iniciar, pausar, retomar e finalizar, cronômetro e indicador visual ativo, e importação automática da gravação para o fluxo principal do ExtraiFrame.

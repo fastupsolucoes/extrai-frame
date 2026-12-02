@@ -11,10 +11,14 @@ import {
   type CapturedFrame,
   type ContextExportRequest,
   type ContextExportResult,
+  type ConventionalExportRequest,
+  type ConventionalExportResult,
   type ExtractionEstimate,
   type ExtractionRequest,
   type ExtractionResult,
   type MediaToolsConfig,
+  type MosaicExportRequest,
+  type MosaicExportResult,
   type ProcessingEngine,
   type SaveFileOptions,
   type SmartExtractionOptions,
@@ -735,6 +739,18 @@ export function SessionProvider({
     [engine, mediaConfig]
   );
 
+  const exportMosaic = useCallback(
+    (request: MosaicExportRequest): Promise<MosaicExportResult> =>
+      engine.exportMosaic(request, mediaConfig),
+    [engine, mediaConfig]
+  );
+
+  const exportConventional = useCallback(
+    (request: ConventionalExportRequest): Promise<ConventionalExportResult> =>
+      engine.exportConventional(request, mediaConfig),
+    [engine, mediaConfig]
+  );
+
   const allActiveVideoFrames = useMemo(
     () =>
       activeVideoId ? frames.filter((f) => f.videoId === activeVideoId) : [],
@@ -796,6 +812,8 @@ export function SessionProvider({
       pickExportDirectory,
       pickSaveFile,
       exportAiContext,
+      exportMosaic,
+      exportConventional,
       toAssetUrl,
     }),
     [
@@ -837,6 +855,8 @@ export function SessionProvider({
       pickExportDirectory,
       pickSaveFile,
       exportAiContext,
+      exportMosaic,
+      exportConventional,
       toAssetUrl,
     ]
   );

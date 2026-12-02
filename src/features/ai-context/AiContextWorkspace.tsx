@@ -123,6 +123,7 @@ export function AiContextWorkspace({
   const [outputFormat, setOutputFormat] = useState<OutputImageFormat>("png");
   const [quality, setQuality] = useState<number>(90);
   const [maxImagesInput, setMaxImagesInput] = useState<string>("");
+  const [includeMosaic, setIncludeMosaic] = useState<boolean>(true);
 
   // Preview & export state
   const [previewTab, setPreviewTab] = useState<PreviewTab>("markdown");
@@ -398,6 +399,7 @@ export function AiContextWorkspace({
       resolution,
       outputFormat,
       quality,
+      includeMosaic,
     };
   };
 
@@ -1021,6 +1023,16 @@ export function AiContextWorkspace({
                 </div>
               )}
             </div>
+
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--foreground)]">
+              <input
+                type="checkbox"
+                checked={includeMosaic}
+                onChange={(e) => setIncludeMosaic(e.target.checked)}
+                className="h-3.5 w-3.5 accent-[var(--primary)]"
+              />
+              <span>{t("aiContext.exportSettings.includeMosaicLabel")}</span>
+            </label>
 
             <div className="flex items-center justify-between rounded-[4px] border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs">
               <span className="text-[var(--muted-foreground)]">

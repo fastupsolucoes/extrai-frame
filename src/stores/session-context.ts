@@ -3,10 +3,14 @@ import type {
   CapturedFrame,
   ContextExportRequest,
   ContextExportResult,
+  ConventionalExportRequest,
+  ConventionalExportResult,
   ExtractionEstimate,
   ExtractionMode,
   ExtractionProgressEvent,
   ExtractionResult,
+  MosaicExportRequest,
+  MosaicExportResult,
   OutputImageFormat,
   RangeSubMode,
   ResolutionPreset,
@@ -115,6 +119,10 @@ export interface SessionContextValue {
   exportAiContext: (
     request: ContextExportRequest
   ) => Promise<ContextExportResult>;
+  exportMosaic: (request: MosaicExportRequest) => Promise<MosaicExportResult>;
+  exportConventional: (
+    request: ConventionalExportRequest
+  ) => Promise<ConventionalExportResult>;
   toAssetUrl: (filePath: string) => string;
 }
 

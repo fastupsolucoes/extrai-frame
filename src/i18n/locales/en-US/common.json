@@ -492,6 +492,7 @@
       "qualityLabel": "Quality ({{value}}%)",
       "maxImagesLabel": "Maximum image limit",
       "maxImagesUnlimited": "Unlimited",
+      "includeMosaicLabel": "Include contact sheet mosaic (mosaico.jpg) in package",
       "estimatedSize": "Estimated package size",
       "privacyNote": "No absolute host paths from your computer are written into exported files."
     },
@@ -534,6 +535,135 @@
       "outputPathLabel": "Saved to:",
       "copyError": "Could not copy to clipboard.",
       "exportError": "Failed to export context package.",
+      "noFramesError": "Select at least one frame to export.",
+      "desktopRequiredError": "Disk export requires the Tauri desktop application."
+    }
+  },
+  "mosaics": {
+    "title": "Mosaics (Contact Sheets)",
+    "subtitle": "Combine chronological frames into readable contact sheets with numbering, timestamps, descriptions, and automatic multi-sheet splitting.",
+    "emptyNoVideoBody": "Import a video and extract relevant frames before generating mosaics.",
+    "emptyNoFramesTitle": "No active frames to build mosaics",
+    "emptyNoFramesBody": "Extract frames from the active video or restore discarded frames in the gallery to build mosaics.",
+    "scopeAll": "All ({{count}})",
+    "scopeImportant": "Important ({{count}})",
+    "defaultTitle": "ExtraiFrame Visual Mosaic",
+    "previewTitle": "Mosaic preview",
+    "sheetsSummary": "{{sheets}} sheet(s) • {{frames}} frames",
+    "sheetCounter": "Sheet {{current}} of {{total}}",
+    "prevSheet": "Previous sheet",
+    "nextSheet": "Next sheet",
+    "layoutSectionTitle": "Mosaic layout",
+    "columnsOption": "{{count}} column(s)",
+    "estimatedOutput": "Estimated size",
+    "fields": {
+      "titleLabel": "Header title",
+      "columnsLabel": "Columns",
+      "maxPerSheetLabel": "Max images per sheet",
+      "cellWidthLabel": "Readable cell resolution",
+      "spacingLabel": "Spacing ({{value}}px)",
+      "marginLabel": "Outer margin ({{value}}px)",
+      "backgroundLabel": "Background color",
+      "customColorLabel": "Custom background color",
+      "overlaysLabel": "Elements rendered on mosaic"
+    },
+    "cellWidths": {
+      "w320": "Compact (320px per frame)",
+      "w480": "Standard readable (480px per frame)",
+      "w640": "High AI legibility (640px per frame)",
+      "w800": "Ultra detail (800px per frame)"
+    },
+    "backgrounds": {
+      "dark": "Dark background",
+      "neutral": "Graphite background",
+      "light": "White background",
+      "softLight": "Light gray background"
+    },
+    "overlays": {
+      "showHeader": "Show header with title and sheet count",
+      "showNumbers": "Show frame numbering (#001)",
+      "showTimestamps": "Show timestamps (00:00:00)",
+      "showDescriptions": "Show individual descriptions"
+    },
+    "dialogs": {
+      "pickFolderTitle": "Choose folder to save mosaic sheets",
+      "saveZipTitle": "Save mosaic sheets as ZIP archive",
+      "saveImageTitle": "Save mosaic image"
+    },
+    "actions": {
+      "saveSingle": "Save mosaic image",
+      "saveSequential": "Save sequential files",
+      "exportFolder": "Export to folder",
+      "exportMultiFolder": "Export {{count}} mosaics to folder",
+      "exportZip": "Export as ZIP",
+      "exporting": "Generating mosaic(s)..."
+    },
+    "feedback": {
+      "successTitle": "Mosaic(s) exported successfully",
+      "successDetails": "{{sheets}} sheet(s) • {{frames}} frames • {{size}}",
+      "exportError": "Failed to generate mosaic(s).",
+      "noFramesError": "Select at least one frame to generate mosaics.",
+      "desktopRequiredError": "Generating mosaics to disk requires the Tauri desktop application."
+    }
+  },
+  "exports": {
+    "title": "Frame Exports",
+    "subtitle": "Export selected frames as JPG, PNG, WebP, ZIP archive, or chronological PDF document with proportional resizing and custom naming.",
+    "emptyNoVideoBody": "Import a video and extract relevant frames before exporting.",
+    "emptyNoFramesTitle": "No active frames to export",
+    "emptyNoFramesBody": "Extract frames from the active video or restore discarded frames in the gallery to export.",
+    "kindSectionTitle": "Output target",
+    "paramsSectionTitle": "Output parameters",
+    "namingSectionTitle": "Custom filename pattern",
+    "tokensHint": "Insert token:",
+    "summaryTitle": "Export summary",
+    "summaryFrames": "Selected frames",
+    "summaryPdfPages": "Estimated PDF pages",
+    "filesPreviewTitle": "Generated filenames preview",
+    "pdfPreviewTitle": "PDF document structure",
+    "pdfPreviewSummary": "Generates {{pages}} page(s) containing {{frames}} frame(s) in chronological order.",
+    "pdfPreviewIncludes": "Includes technical header (no host paths), numbering, timestamps, important tags, descriptions, and notes.",
+    "moreFilesCount": "+ {{count}} more file(s)",
+    "kinds": {
+      "imagesFolder": {
+        "title": "Image folder",
+        "desc": "PNG, JPG, or WebP inside an organized subfolder"
+      },
+      "imagesZip": {
+        "title": "ZIP archive",
+        "desc": "All exported images packaged into a single .zip"
+      },
+      "pdfDocument": {
+        "title": "PDF document",
+        "desc": "Chronological visual report with timestamps & notes"
+      }
+    },
+    "fields": {
+      "titleLabel": "Document / folder title",
+      "titlePlaceholder": "e.g., Signup workflow frames",
+      "pdfLayoutLabel": "PDF page layout",
+      "prefixLabel": "Prefix",
+      "patternLabel": "Naming pattern"
+    },
+    "pdfLayouts": {
+      "twoPerPagePortrait": "2 frames per page (A4 Portrait)",
+      "onePerPageLandscape": "1 frame per page (A4 Landscape)"
+    },
+    "dialogs": {
+      "pickFolderTitle": "Choose destination folder for frames",
+      "saveZipTitle": "Save frames ZIP archive",
+      "savePdfTitle": "Save frames PDF document",
+      "pdfFilter": "PDF document"
+    },
+    "actions": {
+      "imagesFolder": "Export image folder",
+      "imagesZip": "Export ZIP archive",
+      "pdfDocument": "Export PDF document",
+      "exporting": "Exporting files..."
+    },
+    "feedback": {
+      "successTitle": "Export completed successfully",
+      "exportError": "Failed to export selected files.",
       "noFramesError": "Select at least one frame to export.",
       "desktopRequiredError": "Disk export requires the Tauri desktop application."
     }

@@ -155,6 +155,32 @@ function createTestEngine(
         ],
       })
     ),
+    exportMosaic: vi.fn().mockImplementation((req) =>
+      Promise.resolve({
+        outputPath: req.destinationPath,
+        kind: req.kind,
+        sheetsGenerated: Math.ceil(
+          req.frames.length / Math.max(1, req.maxImagesPerSheet)
+        ),
+        exportedFrames: req.frames.length,
+        sheetWidth: 1024,
+        sheetHeight: 720,
+        totalBytes: 210_000,
+        filesWritten: ["mosaico.jpg"],
+      })
+    ),
+    exportConventional: vi.fn().mockImplementation((req) =>
+      Promise.resolve({
+        outputPath: req.destinationPath,
+        kind: req.kind,
+        exportedFrames: req.frames.length,
+        totalBytes: 185_000,
+        filesWritten:
+          req.kind === "pdfDocument"
+            ? ["frames-extraiframe.pdf"]
+            : ["frame_001_00-00-01.png", "frame_002_00-00-02.png"],
+      })
+    ),
     subscribeExtractionProgress: vi.fn().mockResolvedValue(() => {}),
     toAssetUrl: vi.fn((path: string) => `asset://localhost/${path}`),
     subscribeFileDrop: vi.fn().mockResolvedValue(() => {}),
@@ -475,5 +501,103 @@ describe("App foundation, Stage 2, and Stage 3 extraction workflow", () => {
       overwrite: true,
       language: "en-US",
     });
+  });
+
+  it("configures multi-sheet mosaics and exports conventional images and PDF", async () => {
+    const user = userEvent.setup();
+    const mosaicMock = vi.fn().mockResolvedValue({
+      outputPath: "C:\\exports\\mosaico-checkout-bug",
+      kind: "folder",
+      sheetsGenerated: 2,
+      exportedFrames: 2,
+      sheetWidth: 600,
+      sheetHeight: 420,
+      totalBytes: 140_000,
+      filesWritten: ["mosaico_01.jpg", "mosaico_02.jpg"],
+    });
+    const convMock = vi.fn().mockResolvedValue({
+      outputPath: "C:\\exports\\frames-extraiframe.pdf",
+      kind: "pdfDocument",
+      exportedFrames: 2,
+      totalBytes: 220_000,
+      filesWritten: ["frames-extraiframe.pdf"],
+    });
+
+    const engine = createTestEngine({
+      exportMosaic: mosaicMock,
+      exportConventional: convMock,
+    });
+    render(<App engine={engine} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("FFmpeg e FFprobe prontos")).toBeInTheDocument();
+    });
+
+    // Import and extract 2 frames
+    await user.click(screen.getByRole("button", { name: "Selecionar vídeos" }));
+    expect(await screen.findByText("Informações técnicas")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("19")).toBeInTheDocument();
+    });
+    const extractButtons = screen.getAllByRole("button", {
+      name: "Extrair frames",
+    });
+    await user.click(extractButtons[extractButtons.length - 1]!);
+    expect(await screen.findByText("Extração concluída")).toBeInTheDocument();
+
+    // Open Mosaics workspace
+    await user.click(screen.getByRole("button", { name: "Mosaicos" }));
+    expect(
+      screen.getByRole("heading", { name: "Mosaicos (Contact Sheets)" })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("mosaic-preview-sheet")).toBeInTheDocument();
+
+    // Set max images per sheet to 1 -> auto splits into 2 sheets
+    const maxPerSheetInput = screen.getByLabelText("Máx. imagens por folha");
+    await user.clear(maxPerSheetInput);
+    await user.type(maxPerSheetInput, "1");
+
+    await user.click(
+      screen.getByRole("button", { name: "Exportar 2 mosaicos em pasta" })
+    );
+    expect(
+      await screen.findByText("Mosaico(s) exportado(s) com sucesso")
+    ).toBeInTheDocument();
+    expect(mosaicMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "folder",
+        maxImagesPerSheet: 1,
+      }),
+      expect.anything()
+    );
+
+    // Open Conventional Exports workspace
+    await user.click(screen.getByRole("button", { name: "Exportações" }));
+    expect(
+      screen.getByRole("heading", { name: "Exportação de Frames" })
+    ).toBeInTheDocument();
+
+    // Verify custom filename preview updates live
+    const prefixInput = screen.getByLabelText("Prefixo");
+    await user.clear(prefixInput);
+    await user.type(prefixInput, "tela");
+    expect(
+      screen.getByTestId("export-filenames-preview").textContent
+    ).toContain("tela_001_00-00-01.png");
+
+    // Switch to PDF document and export
+    await user.click(screen.getByRole("button", { name: /Documento PDF/ }));
+    await user.click(
+      screen.getByRole("button", { name: "Exportar documento PDF" })
+    );
+    expect(
+      await screen.findByText("Exportação concluída com sucesso")
+    ).toBeInTheDocument();
+    expect(convMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "pdfDocument",
+      }),
+      expect.anything()
+    );
   });
 });

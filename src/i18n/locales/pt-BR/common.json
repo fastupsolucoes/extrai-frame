@@ -492,6 +492,7 @@
       "qualityLabel": "Qualidade ({{value}}%)",
       "maxImagesLabel": "Limite máximo de imagens",
       "maxImagesUnlimited": "Sem limite",
+      "includeMosaicLabel": "Incluir folha de mosaico (mosaico.jpg) no pacote",
       "estimatedSize": "Tamanho estimado do pacote",
       "privacyNote": "Nenhum caminho absoluto do seu computador é gravado nos arquivos exportados."
     },
@@ -534,6 +535,135 @@
       "outputPathLabel": "Salvo em:",
       "copyError": "Não foi possível copiar para a área de transferência.",
       "exportError": "Falha ao exportar o pacote de contexto.",
+      "noFramesError": "Selecione pelo menos um frame para exportar.",
+      "desktopRequiredError": "A exportação em disco requer o aplicativo desktop Tauri."
+    }
+  },
+  "mosaics": {
+    "title": "Mosaicos (Contact Sheets)",
+    "subtitle": "Combine frames cronológicos em grades legíveis com numeração, timestamps, descrições e divisão automática em múltiplas folhas.",
+    "emptyNoVideoBody": "Importe um vídeo e extraia frames relevantes antes de gerar mosaicos.",
+    "emptyNoFramesTitle": "Nenhum frame ativo para montar mosaicos",
+    "emptyNoFramesBody": "Extraia frames do vídeo ativo ou restaure frames descartados na galeria para gerar mosaicos.",
+    "scopeAll": "Todos ({{count}})",
+    "scopeImportant": "Importantes ({{count}})",
+    "defaultTitle": "Mosaico Visual ExtraiFrame",
+    "previewTitle": "Pré-visualização do mosaico",
+    "sheetsSummary": "{{sheets}} folha(s) • {{frames}} frames",
+    "sheetCounter": "Folha {{current}} de {{total}}",
+    "prevSheet": "Folha anterior",
+    "nextSheet": "Próxima folha",
+    "layoutSectionTitle": "Layout do mosaico",
+    "columnsOption": "{{count}} coluna(s)",
+    "estimatedOutput": "Tamanho estimado",
+    "fields": {
+      "titleLabel": "Título no cabeçalho",
+      "columnsLabel": "Colunas",
+      "maxPerSheetLabel": "Máx. imagens por folha",
+      "cellWidthLabel": "Resolução legível por célula",
+      "spacingLabel": "Espaçamento ({{value}}px)",
+      "marginLabel": "Margem externa ({{value}}px)",
+      "backgroundLabel": "Cor de fundo",
+      "customColorLabel": "Cor de fundo personalizada",
+      "overlaysLabel": "Informações exibidas no mosaico"
+    },
+    "cellWidths": {
+      "w320": "Compacto (320px por frame)",
+      "w480": "Padrão legível (480px por frame)",
+      "w640": "Alta legibilidade IA (640px por frame)",
+      "w800": "Ultra detalhe (800px por frame)"
+    },
+    "backgrounds": {
+      "dark": "Fundo escuro",
+      "neutral": "Fundo grafite",
+      "light": "Fundo branco",
+      "softLight": "Fundo cinza claro"
+    },
+    "overlays": {
+      "showHeader": "Exibir cabeçalho com título e página",
+      "showNumbers": "Exibir numeração (#001)",
+      "showTimestamps": "Exibir timestamps (00:00:00)",
+      "showDescriptions": "Exibir descrições individuais"
+    },
+    "dialogs": {
+      "pickFolderTitle": "Escolher pasta para salvar os mosaicos",
+      "saveZipTitle": "Salvar mosaicos em pacote ZIP",
+      "saveImageTitle": "Salvar imagem do mosaico"
+    },
+    "actions": {
+      "saveSingle": "Salvar imagem do mosaico",
+      "saveSequential": "Salvar arquivos sequenciais",
+      "exportFolder": "Exportar em pasta",
+      "exportMultiFolder": "Exportar {{count}} mosaicos em pasta",
+      "exportZip": "Exportar em ZIP",
+      "exporting": "Gerando mosaico(s)..."
+    },
+    "feedback": {
+      "successTitle": "Mosaico(s) exportado(s) com sucesso",
+      "successDetails": "{{sheets}} folha(s) • {{frames}} frames • {{size}}",
+      "exportError": "Falha ao gerar o(s) mosaico(s).",
+      "noFramesError": "Selecione pelo menos um frame para gerar mosaicos.",
+      "desktopRequiredError": "A geração de mosaicos em disco requer o aplicativo desktop Tauri."
+    }
+  },
+  "exports": {
+    "title": "Exportação de Frames",
+    "subtitle": "Exporte frames selecionados em JPG, PNG, WebP, pacote ZIP ou documento PDF cronológico com redimensionamento proporcional e nomenclatura customizada.",
+    "emptyNoVideoBody": "Importe um vídeo e extraia frames relevantes antes de exportar.",
+    "emptyNoFramesTitle": "Nenhum frame ativo para exportar",
+    "emptyNoFramesBody": "Extraia frames do vídeo ativo ou restaure frames descartados na galeria para exportar.",
+    "kindSectionTitle": "Formato de destino",
+    "paramsSectionTitle": "Parâmetros de saída",
+    "namingSectionTitle": "Nomenclatura customizada dos arquivos",
+    "tokensHint": "Inserir token:",
+    "summaryTitle": "Resumo da exportação",
+    "summaryFrames": "Frames selecionados",
+    "summaryPdfPages": "Páginas PDF estimadas",
+    "filesPreviewTitle": "Pré-visualização dos nomes de arquivo",
+    "pdfPreviewTitle": "Estrutura do documento PDF",
+    "pdfPreviewSummary": "Serão geradas {{pages}} página(s) contendo {{frames}} frame(s) em ordem cronológica.",
+    "pdfPreviewIncludes": "Inclui cabeçalho técnico (sem caminhos do computador), numeração, timestamps, destaque de importantes, descrições e observações.",
+    "moreFilesCount": "+ {{count}} arquivo(s) adicional(is)",
+    "kinds": {
+      "imagesFolder": {
+        "title": "Pasta de imagens",
+        "desc": "PNG, JPG ou WebP em subpasta organizada"
+      },
+      "imagesZip": {
+        "title": "Pacote ZIP",
+        "desc": "Todas as imagens compactadas em um arquivo .zip"
+      },
+      "pdfDocument": {
+        "title": "Documento PDF",
+        "desc": "Relatório visual cronológico com timestamps e notas"
+      }
+    },
+    "fields": {
+      "titleLabel": "Título do documento / pasta",
+      "titlePlaceholder": "Ex.: Frames do fluxo de cadastro",
+      "pdfLayoutLabel": "Disposição das páginas PDF",
+      "prefixLabel": "Prefixo",
+      "patternLabel": "Padrão do nome"
+    },
+    "pdfLayouts": {
+      "twoPerPagePortrait": "2 frames por página (Retrato A4)",
+      "onePerPageLandscape": "1 frame por página (Paisagem A4)"
+    },
+    "dialogs": {
+      "pickFolderTitle": "Escolher pasta de destino para os frames",
+      "saveZipTitle": "Salvar pacote ZIP de frames",
+      "savePdfTitle": "Salvar documento PDF de frames",
+      "pdfFilter": "Documento PDF"
+    },
+    "actions": {
+      "imagesFolder": "Exportar pasta de imagens",
+      "imagesZip": "Exportar pacote ZIP",
+      "pdfDocument": "Exportar documento PDF",
+      "exporting": "Exportando arquivos..."
+    },
+    "feedback": {
+      "successTitle": "Exportação concluída com sucesso",
+      "exportError": "Falha ao exportar os arquivos selecionados.",
       "noFramesError": "Selecione pelo menos um frame para exportar.",
       "desktopRequiredError": "A exportação em disco requer o aplicativo desktop Tauri."
     }

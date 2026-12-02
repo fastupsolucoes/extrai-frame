@@ -291,11 +291,77 @@ export interface ContextExportRequest {
   resolution: ResolutionPreset;
   outputFormat: OutputImageFormat;
   quality: number;
+  includeMosaic?: boolean;
 }
 
 export interface ContextExportResult {
   outputPath: string;
   kind: ContextExportKind;
+  exportedFrames: number;
+  totalBytes: number;
+  filesWritten: string[];
+}
+
+export type MosaicExportKind = "singleImage" | "folder" | "zip";
+
+export interface MosaicExportRequest {
+  kind: MosaicExportKind;
+  destinationPath: string;
+  overwrite: boolean;
+  title: string;
+  language: string;
+  columns: number;
+  maxImagesPerSheet: number;
+  cellWidth: number;
+  spacing: number;
+  margin: number;
+  backgroundHex: string;
+  showHeader: boolean;
+  showNumbers: boolean;
+  showTimestamps: boolean;
+  showDescriptions: boolean;
+  outputFormat: OutputImageFormat;
+  quality: number;
+  frames: ContextFrameInput[];
+}
+
+export interface MosaicExportResult {
+  outputPath: string;
+  kind: MosaicExportKind;
+  sheetsGenerated: number;
+  exportedFrames: number;
+  sheetWidth: number;
+  sheetHeight: number;
+  totalBytes: number;
+  filesWritten: string[];
+}
+
+export type ConventionalExportKind =
+  | "imagesFolder"
+  | "imagesZip"
+  | "pdfDocument";
+
+export type PdfLayoutMode = "onePerPageLandscape" | "twoPerPagePortrait";
+
+export interface ConventionalExportRequest {
+  kind: ConventionalExportKind;
+  destinationPath: string;
+  overwrite: boolean;
+  language: string;
+  title: string;
+  namingPattern: string;
+  prefix: string;
+  resolution: ResolutionPreset;
+  outputFormat: OutputImageFormat;
+  quality: number;
+  pdfLayout: PdfLayoutMode;
+  video: ContextVideoSummary;
+  frames: ContextFrameInput[];
+}
+
+export interface ConventionalExportResult {
+  outputPath: string;
+  kind: ConventionalExportKind;
   exportedFrames: number;
   totalBytes: number;
   filesWritten: string[];

@@ -3,12 +3,16 @@ import type {
   CaptureFrameRequest,
   ContextExportRequest,
   ContextExportResult,
+  ConventionalExportRequest,
+  ConventionalExportResult,
   ExtractionEstimate,
   ExtractionProgressEvent,
   ExtractionRequest,
   ExtractionResult,
   MediaToolsConfig,
   MediaToolsStatus,
+  MosaicExportRequest,
+  MosaicExportResult,
   PlaybackSource,
   RuntimeKind,
   SaveFileOptions,
@@ -46,6 +50,14 @@ export interface ProcessingEngine {
     request: ContextExportRequest,
     config?: MediaToolsConfig
   ): Promise<ContextExportResult>;
+  exportMosaic(
+    request: MosaicExportRequest,
+    config?: MediaToolsConfig
+  ): Promise<MosaicExportResult>;
+  exportConventional(
+    request: ConventionalExportRequest,
+    config?: MediaToolsConfig
+  ): Promise<ConventionalExportResult>;
   subscribeExtractionProgress(
     onProgress: (event: ExtractionProgressEvent) => void
   ): Promise<() => void>;

@@ -10,12 +10,16 @@ import {
   type CaptureFrameRequest,
   type ContextExportRequest,
   type ContextExportResult,
+  type ConventionalExportRequest,
+  type ConventionalExportResult,
   type ExtractionEstimate,
   type ExtractionProgressEvent,
   type ExtractionRequest,
   type ExtractionResult,
   type MediaToolsConfig,
   type MediaToolsStatus,
+  type MosaicExportRequest,
+  type MosaicExportResult,
   type PlaybackSource,
   type RuntimeKind,
   type SaveFileOptions,
@@ -216,6 +220,34 @@ export class TauriProcessingEngine implements ProcessingEngine {
     }
 
     return invoke<ContextExportResult>("export_ai_context", {
+      request,
+      config: normalizeConfig(config),
+    });
+  }
+
+  async exportMosaic(
+    request: MosaicExportRequest,
+    config?: MediaToolsConfig
+  ): Promise<MosaicExportResult> {
+    if (!isTauriRuntime()) {
+      throw new Error("DESKTOP_RUNTIME_REQUIRED");
+    }
+
+    return invoke<MosaicExportResult>("export_mosaic", {
+      request,
+      config: normalizeConfig(config),
+    });
+  }
+
+  async exportConventional(
+    request: ConventionalExportRequest,
+    config?: MediaToolsConfig
+  ): Promise<ConventionalExportResult> {
+    if (!isTauriRuntime()) {
+      throw new Error("DESKTOP_RUNTIME_REQUIRED");
+    }
+
+    return invoke<ConventionalExportResult>("export_conventional", {
       request,
       config: normalizeConfig(config),
     });

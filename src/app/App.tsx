@@ -178,9 +178,7 @@ function AppShell({
           </main>
 
           {inspectorOpen &&
-            activeSection !== "settings" &&
-            activeSection !== "gallery" &&
-            activeSection !== "aiContext" && (
+            (activeSection === "videos" || activeSection === "extract") && (
               <InspectorPanel
                 onRequestStartExtraction={handleRequestStartExtraction}
               />

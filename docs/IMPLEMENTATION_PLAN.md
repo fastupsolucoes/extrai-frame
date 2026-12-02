@@ -55,9 +55,12 @@ O desenvolvimento segue 9 etapas incrementais. Cada etapa deve deixar o aplicati
 - [x] Exportação para pasta, pasta de projeto de desenvolvimento, pacote ZIP (`zip` crate), Markdown isolado, JSON isolado e cópia de instruções para clipboard, com confirmação explícita antes de sobrescrever destinos existentes
 - [x] Estimativa de tamanho do pacote, configuração de resolução (`original`, `1080p`, `720p`, `480p`), formato (`PNG`, `JPG`, `WebP`) e qualidade
 
-## Etapa 7 — Exportações Avançadas e Mosaicos
-- Gerador de Mosaicos (Contact Sheets) configurável (colunas, imagens por mosaico, resolução legível, espaçamento, margens, fundo, numeração, timestamps, descrições, divisão automática em múltiplos mosaicos)
-- Exportação convencional em JPG, PNG, WebP, ZIP e PDF com redimensionamento proporcional e nomenclatura customizada
+## Etapa 7 — Exportações Avançadas e Mosaicos *(Concluída e validada)*
+- [x] Gerador de Mosaicos (Contact Sheets) nativo em Rust (`mosaic.rs` + `bitmap_font.rs`) e workspace `MosaicsWorkspace` com pré-visualização visual paginada em tempo real
+- [x] Parâmetros completos de mosaico: colunas (1–6), máximo de imagens por folha com divisão automática em múltiplos mosaicos (`mosaico_01`, `mosaico_02`...), largura legível por célula (`320px`/`480px`/`640px`/`800px`), espaçamento, margens externas, cor de fundo (presets + seletor hex), cabeçalho, numeração `#001`, timestamps, descrições individuais, formatos (`JPG`, `PNG`, `WebP`) e exportação como imagem única, pasta ou pacote ZIP
+- [x] Integração opcional de `mosaico.jpg` diretamente dentro do pacote de **Contexto para IA**
+- [x] Exportação convencional (`ExportsWorkspace` + `conventional_export.rs` + `pdf_export.rs`) em pasta de imagens (`PNG`, `JPG`, `WebP`), pacote `ZIP` e documento `PDF 1.4` cronológico (1 frame paisagem ou 2 frames retrato A4 por página, com cabeçalho técnico sem caminhos do host, timestamps e notas)
+- [x] Redimensionamento proporcional (`original`, `1080p`, `720p`, `480p`), controle de qualidade, nomenclatura customizada com tokens (`{prefix}`, `{video}`, `{index}`, `{timestamp}`, `{source}`), pré-visualização instantânea dos nomes e confirmação antes de sobrescrever destinos existentes
 
 ## Etapa 8 — Gravação de Tela (Windows)
 - Captura nativa no Windows (tela inteira, janela específica, região selecionada) usando backend nativo/FFmpeg `gdigrab` ou Windows Graphics Capture
