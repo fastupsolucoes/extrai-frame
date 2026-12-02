@@ -1,0 +1,69 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Frontend build & caches
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# Rust / Tauri build artifacts
+src-tauri/target/
+src-tauri/gen/
+src-tauri/WixTools/
+*.pdb
+
+# Local/untracked media binaries (bundled binaries are handled by release/setup scripts)
+src-tauri/binaries/*.exe
+src-tauri/binaries/ffmpeg*
+src-tauri/binaries/ffprobe*
+!src-tauri/binaries/.gitkeep
+
+# Temporary processing frames, proxies, and exported contexts
+.tmp/
+tmp/
+temp/
+*.tmp
+extraiframe-temp/
+exports/
+
+# Personal videos & test media (keep repository clean and private)
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.m4v
+*.wmv
+*.flv
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.keystore
+credentials.json
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

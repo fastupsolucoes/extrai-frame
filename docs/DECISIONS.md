@@ -1,0 +1,50 @@
+# Registro de Decisões Arquiteturais (ADRs) — ExtraiFrame
+
+## ADR-001: Stack Base — Tauri 2 + Rust + React + Vite + TypeScript + Tailwind CSS
+- **Data**: 2026-12-02
+- **Status**: Aceita
+- **Contexto**: O aplicativo precisa de baixo consumo de memória, execução nativa de FFmpeg/FFprobe, processamento rápido de imagens offline, empacotamento leve no Windows e possibilidade futura de Linux, macOS e versão web.
+- **Decisão**: Utilizar Tauri 2 com backend em Rust e frontend em React + TypeScript strict + Vite + Tailwind CSS + componentes primitivos leves inspirados no Shadcn/UI (Radix/lucide-react + `class-variance-authority` + `tailwind-merge`).
+- **Consequências**: Binário final significativamente menor que Electron, segurança forte por isolamento IPC e capacidade de executar algoritmos de visão computacional em Rust nativo sem travar a UI. Exige Rust + MSVC Build Tools no ambiente de desenvolvimento Windows.
+
+## ADR-002: Abstração `ProcessingEngine` no Frontend
+- **Data**: 2026-12-02
+- **Status**: Aceita
+- **Contexto**: A arquitetura deve suportar futuramente uma versão web além do desktop, além de manter testabilidade isolada da UI sem depender do runtime Tauri durante testes unitários.
+- **Decisão**: Isolar toda comunicação com o motor local atrás da interface `ProcessingEngine` (`src/engine/ProcessingEngine.ts`), com implementação inicial `TauriProcessingEngine`. Quando executado fora do WebView Tauri (ex.: preview em navegador via `vite dev`), o adaptador identifica explicitamente o modo navegador e informa a indisponibilidade do motor desktop sem simular resultados falsos.
+- **Consequências**: UI completamente desacoplada do IPC Tauri; testes unitários rápidos com mocks explícitos; caminho limpo para futuro `WebProcessingEngine`.
+
+## ADR-003: Execução Segura de FFmpeg e FFprobe Sem Shell
+- **Data**: 2026-12-02
+- **Status**: Aceita
+- **Contexto**: Execução de processos externos a partir de caminhos fornecidos pelo usuário é vetor clássico de command injection e falhas com caracteres especiais em caminhos Windows.
+- **Decisão**: Invocar FFmpeg e FFprobe exclusivamente via `std::process::Command::new(binary)` passando cada argumento separadamente, nunca via `cmd /c` ou shell. Validar caminhos e extensões permitidas (`mp4`, `mov`, `mkv`, `avi`, `webm`) antes da invocação. Aplicar flag `CREATE_NO_WINDOW` no Windows.
+- **Consequências**: Elimina injeção de comandos por shell e evita abertura indesejada de janelas de terminal durante o uso do aplicativo.
+
+## ADR-004: Descoberta Flexível de FFmpeg/FFprobe (Custom -> Bundled -> PATH)
+- **Data**: 2026-12-02
+- **Status**: Aceita
+- **Contexto**: Usuários em desenvolvimento podem ter FFmpeg no PATH ou em diretório local, enquanto usuários finais receberão binários empacotados no instalador (respeitando licenças LGPL/GPL).
+- **Decisão**: Implementar resolução em três níveis: (1) caminho configurado manualmente pelo usuário nas Configurações, (2) diretório bundled/sidecar ao lado do executável, (3) `PATH` do sistema. O status real de ambos os binários e suas versões são exibidos nas Configurações e na barra de status.
+- **Consequências**: Facilita desenvolvimento local e prepara empacotamento limpo na Etapa 9 sem hardcode de caminhos.
+
+## ADR-005: Internacionalização Centralizada com `i18next` e Idioma Independente de Exportação
+- **Data**: 2026-12-02
+- **Status**: Aceita
+- **Contexto**: O aplicativo deve suportar `pt-BR` (padrão) e `en-US` sem reiniciar, proibir strings fixas nos componentes e permitir que o idioma do contexto exportado difira do idioma da interface.
+- **Decisão**: Usar `i18next` + `react-i18next` com namespaces organizados em `src/i18n/locales/pt-BR/` e `src/i18n/locales/en-US/`. Armazenar `uiLanguage` e `exportLanguage` separadamente nas preferências locais (`localStorage` na Etapa 1, persistido em arquivo local nas etapas seguintes).
+- **Consequências**: Troca instantânea de idioma, fácil contribuição de novos idiomas pela comunidade e flexibilidade para usuários brasileiros exportarem contexto em inglês (ou vice-versa) para modelos de IA.
+
+## ADR-006: Estética Desktop Minimalista Monocromática
+- **Data**: 2026-12-02
+- **Status**: Aceita
+- **Contexto**: O aplicativo deve parecer uma ferramenta desktop profissional real de edição/engenharia, evitando estética genérica com gradientes, cards excessivos e bordas muito arredondadas.
+- **Decisão**: Utilizar tokens semânticos em CSS variables (preto, branco e escala de cinza neutra para temas claro e escuro), bordas sutis de `1px`, raio reduzido (`4px`–`6px`), tipografia limpa (`Inter` / sistema + `JetBrains Mono` / monospace para timestamps e dados técnicos) e layout em painéis estruturados com separadores finos.
+- **Consequências**: Alta legibilidade, baixa fadiga visual e foco total no vídeo e nos frames extraídos.
+
+## ADR-007: Gerenciador de Pacotes `npm` (via `npm.cmd` no Windows)
+- **Data**: 2026-12-02
+- **Status**: Aceita
+- **Contexto**: O ambiente atual possui Node.js v26.13.0 e npm 11.20.0 pré-instalados, sem `pnpm` instalado.
+- **Decisão**: Utilizar `npm` com `package-lock.json` versionado para garantir reprodutibilidade imediata sem exigir ferramentas extras.
+- **Consequências**: Setup mais simples para novos contribuidores e CI padrão do GitHub Actions.
