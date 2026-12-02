@@ -33,18 +33,23 @@ pub fn create_secure_command(binary: &Path) -> Command {
     cmd
 }
 
-fn find_bundled_binary(base_name: &str) -> Option<PathBuf> {
+fn find_bundled_binary_in(exe_dir: &Path, base_name: &str) -> Option<PathBuf> {
     let file_name = binary_file_name(base_name);
-    let exe_dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
 
     let candidates = [
         exe_dir.join("binaries").join(&file_name),
         exe_dir.join("resources").join("binaries").join(&file_name),
         exe_dir.join(&file_name),
+        PathBuf::from("binaries").join(&file_name),
         PathBuf::from("src-tauri").join("binaries").join(&file_name),
     ];
 
     candidates.into_iter().find(|p| p.exists() && p.is_file())
+}
+
+fn find_bundled_binary(base_name: &str) -> Option<PathBuf> {
+    let exe_dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    find_bundled_binary_in(&exe_dir, base_name)
 }
 
 pub fn resolve_binary(
@@ -166,5 +171,22 @@ mod tests {
         assert!(!status.available);
         assert_eq!(status.source, BinarySource::None);
         assert_eq!(status.error.as_deref(), Some("INVALID_BINARY_PATH"));
+    }
+
+    #[test]
+    fn prioritizes_bundled_binary_inside_install_dir() {
+        let root = std::env::temp_dir()
+            .join("extraiframe_bundled_priority_test")
+            .join(uuid::Uuid::new_v4().to_string());
+        let bin_dir = root.join("binaries");
+        std::fs::create_dir_all(&bin_dir).expect("create binaries dir");
+
+        let fake_ffmpeg = bin_dir.join(binary_file_name("ffmpeg"));
+        std::fs::write(&fake_ffmpeg, b"stub").expect("write stub");
+
+        let found = find_bundled_binary_in(&root, "ffmpeg").expect("must locate bundled ffmpeg");
+        assert_eq!(found, fake_ffmpeg);
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

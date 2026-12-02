@@ -19,6 +19,7 @@ src-tauri/WixTools/
 src-tauri/binaries/*.exe
 src-tauri/binaries/ffmpeg*
 src-tauri/binaries/ffprobe*
+src-tauri/binaries/FFMPEG_BUILD_INFO.txt
 !src-tauri/binaries/.gitkeep
 
 # Temporary processing frames, proxies, and exported contexts

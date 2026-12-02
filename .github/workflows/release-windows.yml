@@ -1,0 +1,87 @@
+name: Release Windows Standalone
+
+on:
+  workflow_dispatch:
+    inputs:
+      offline_webview:
+        description: "Build offline WebView2 installer variant"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-windows-nsis:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Download FFmpeg & FFprobe Windows essentials release
+        shell: pwsh
+        run: |
+          $url = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+          Invoke-WebRequest -Uri $url -OutFile "$env:TEMP\ffmpeg.zip"
+          Expand-Archive -Path "$env:TEMP\ffmpeg.zip" -DestinationPath "$env:TEMP\ffmpeg_extract" -Force
+          $binDir = Get-ChildItem -Path "$env:TEMP\ffmpeg_extract" -Recurse -Directory -Filter "bin" | Select-Object -First 1
+          powershell -ExecutionPolicy Bypass -File scripts/prepare-windows-binaries.ps1 -SourceDir $binDir.FullName
+
+      - name: Run frontend and Rust verification before packaging
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run test
+          cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build Windows NSIS Standalone Installer
+        shell: pwsh
+        run: |
+          if ("${{ inputs.offline_webview }}" -eq "true") {
+            npm run tauri:build:offline
+          } else {
+            npm run tauri:build
+          }
+
+      - name: Generate SHA-256 checksums
+        shell: pwsh
+        run: |
+          $nsisDir = "src-tauri/target/release/bundle/nsis"
+          Get-ChildItem -Path $nsisDir -Filter "*.exe" | ForEach-Object {
+            $hash = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($_.Name)" | Out-File -FilePath "$nsisDir/SHA256SUMS.txt" -Append -Encoding utf8
+          }
+          Get-Content "$nsisDir/SHA256SUMS.txt"
+
+      - name: Upload NSIS installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: extrai-frame-windows-nsis
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/nsis/SHA256SUMS.txt
+            THIRD_PARTY_LICENSES.md
+            LICENSE

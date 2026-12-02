@@ -34,14 +34,22 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "publisher": "ExtraiFrame Open Source Contributors",
+    "copyright": "Copyright (c) 2026 Felipe De Abreu Dos Santos",
+    "license": "MIT",
+    "licenseFile": "../LICENSE",
+    "shortDescription": "Transforme vídeos em contexto visual para inteligência artificial.",
+    "longDescription": "Ferramenta open-source 100% local e offline para transformar gravações de vídeo em contexto visual estruturado para inteligência artificial.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/icon.ico"
     ],
-    "resources": [
-      "binaries/*"
-    ],
+    "resources": {
+      "binaries/*": "binaries/",
+      "../LICENSE": "LICENSE",
+      "../THIRD_PARTY_LICENSES.md": "THIRD_PARTY_LICENSES.md"
+    },
     "windows": {
       "webviewInstallMode": {
         "type": "downloadBootstrapper",
