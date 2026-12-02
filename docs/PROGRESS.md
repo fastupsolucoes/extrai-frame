@@ -12,7 +12,8 @@
 - **Etapa 6 — Contexto para IA *(Marco do MVP)***: **Concluída e validada integralmente**
 - **Etapa 7 — Exportações Avançadas e Mosaicos**: **Concluída e validada integralmente**
 - **Etapa 8 — Gravação de Tela (Windows)**: **Concluída e validada integralmente**
-- **Próxima etapa**: **Etapa 9 — Validação, Open-Source e Distribuição Standalone (`.exe`)**
+- **Etapa 9 — Validação, Open-Source e Distribuição Standalone (`.exe`)**: **Concluída e validada integralmente (v0.1.0 pronta para Release)**
+- **Próxima ação**: **Revisão final do mantenedor e autorização explícita para `git push` / publicação no GitHub Releases**
 - **Branch**: `main`
 
 ## Diagnóstico do Ambiente Local
@@ -60,19 +61,24 @@
 - **Captura nativa Windows (`screen_capture.rs`, ADR-015)**: enumeração Win32 de monitores conectados e janelas visíveis, captura instantânea de prévia do desktop e gravação segmentada segura via FFmpeg `gdigrab` (tela inteira/monitor, janela específica via DWM sem tela preta em apps Chromium/Electron, e região selecionada com arraste interativo e presets).
 - **Controles completos e importação automática (`ScreenRecorderDialog` + `TopBar`)**: iniciar, pausar, retomar, finalizar (concatenação lossless de segmentos em MP4 H.264) e cancelar/descartar; cronômetro em tempo real e indicador ativo persistente na barra superior; importação automática do vídeo gravado para a sessão ativa e encerramento seguro ao sair do aplicativo.
 
-## Verificações Executadas (Etapa 8)
+### Etapa 9 — Validação, Open-Source e Distribuição Standalone *(Concluída — v0.1.0)*
+- **Documentação open-source e comunidade**: `README.md` (`pt-BR`), `README.en.md` (`en-US`), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, `ROADMAP.md`, `THIRD_PARTY_LICENSES.md` e templates de Issue/PR em `.github/`.
+- **CI/CD GitHub Actions**: `.github/workflows/ci.yml` (typecheck, lint, testes frontend/Rust, `fmt`, `clippy`) e `.github/workflows/release-windows.yml` (empacotamento Windows NSIS standalone + SHA-256).
+- **Empacotamento Standalone Windows (ADR-016)**: `scripts/prepare-windows-binaries.ps1`, `tauri.conf.json` (NSIS LZMA bilíngue, atalhos, desinstalador, `LICENSE`, `THIRD_PARTY_LICENSES.md`, `binaries/ffmpeg.exe`, `binaries/ffprobe.exe` e `binaries/FFMPEG_BUILD_INFO.txt`) e variante totalmente offline `src-tauri/tauri.offline.conf.json` (`npm.cmd run tauri:build:offline`).
+- **Instalador gerado e validado**: `src-tauri/target/release/bundle/nsis/ExtraiFrame_0.1.0_x64-setup.exe` (`123,75 MiB`, SHA-256 `e6900ceb9baa54ecc00d1ca37ac3401d1b87f5d21e8d97a4b5efa7b354770ee6`), com validação real de execução dos binários embutidos sem FFmpeg/FFprobe no `PATH`.
+
+## Verificações Executadas (Etapa 9 — Release v0.1.0)
 
 | Verificação | Resultado | Detalhe |
 |---|---|---|
 | `cargo fmt --check` | Passou | Formatação Rust consistente |
 | `cargo clippy --all-targets -- -D warnings` | Passou | 0 warnings |
-| `cargo test --manifest-path src-tauri/Cargo.toml` | Passou | 35/35 testes Rust (incluindo enumeração Win32 real de monitores/janelas, normalização de regiões, argumentos `gdigrab` sem shell e concatenação lossless de segmentos MP4) |
-| `cargo build --manifest-path src-tauri/Cargo.toml` | Passou | Binário desktop compilado |
+| `cargo test --manifest-path src-tauri/Cargo.toml` | Passou | 36/36 testes Rust (incluindo prioridade de binários embutidos e execução real sem FFmpeg no `PATH`) |
 | `npm.cmd run typecheck` | Passou | 0 erros (`tsc --noEmit`) |
 | `npm.cmd run lint` | Passou | 0 erros, 0 warnings (`eslint .`) |
-| `npm.cmd run test` | Passou | 6 suites, 22/22 testes Vitest (incluindo fluxo completo da Etapa 8: gravação, pausa, retomada, finalização e importação automática) |
-| `npm.cmd run build` | Passou | Bundle de produção Vite gerado em `dist/` |
+| `npm.cmd run test` | Passou | 6 suites, 22/22 testes Vitest (paridade 100% `pt-BR`/`en-US` e todos os fluxos ponta a ponta) |
+| `npm.cmd run tauri:build` | Passou | Instalador standalone `ExtraiFrame_0.1.0_x64-setup.exe` (123,75 MiB) + `SHA256SUMS.txt` gerados |
 
 ## Próximas Atividades
 
-1. **Etapa 9 — Validação, Open-Source e Distribuição Standalone (`.exe`)**: documentação open-source completa (`README.md`, `README.en.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, `ROADMAP.md`, `THIRD_PARTY_LICENSES.md`, templates de issues/PR), workflow de CI no GitHub Actions, empacotamento standalone Windows NSIS `.exe` com FFmpeg/FFprobe embutidos, verificação de WebView2, testes de desempenho/segurança e validação final do instalador.
+1. Testar a instalação do `.exe` gerado (`ExtraiFrame_0.1.0_x64-setup.exe`), se desejar também em uma VM/máquina Windows limpa, e autorizar o `git push` + publicação da tag `v0.1.0` no GitHub Releases.

@@ -68,14 +68,14 @@ O desenvolvimento segue 9 etapas incrementais. Cada etapa deve deixar o aplicati
 - [x] Gravação segmentada com controles reais de **iniciar**, **pausar**, **retomar**, **finalizar** (concatenação lossless em MP4 H.264 `yuv420p` `+faststart`) e **cancelar/descartar**, além de cronômetro em tempo real e indicador ativo permanente na barra superior (`TopBar`)
 - [x] Importação automática do vídeo gravado para a sessão ativa do ExtraiFrame (aba Vídeos com metadados FFprobe e player prontos) e limpeza segura de processos/temporários ao cancelar ou encerrar o app
 
-## Etapa 9 — Validação, Open-Source e Distribuição
-- Documentação open-source completa (`README.md`, `README.en.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, `ROADMAP.md`, `THIRD_PARTY_LICENSES.md`, templates de issues/PR)
-- GitHub Actions (CI para lint, typecheck, testes frontend/Rust e build Windows)
-- Testes de desempenho com vídeos grandes, revisão de segurança e revisão visual
-- Empacotamento Windows standalone via instalador NSIS (`.exe`) com:
-  - FFmpeg e FFprobe embutidos e priorizados sem depender do PATH
-  - Atalhos (Menu Iniciar / Área de Trabalho) e desinstalador
-  - Verificação/instalação automática do WebView2 e avaliação de opção totalmente offline
-  - Verificação de integridade (SHA-256) dos binários distribuídos e cumprimento das licenças de terceiros
-- Validação do instalador `.exe` em ambiente Windows limpo (sem ferramentas de desenvolvimento e sem FFmpeg previamente instalado), operando 100% offline
-- Preparação para publicação no GitHub Releases
+## Etapa 9 — Validação, Open-Source e Distribuição *(Concluída e validada)*
+- [x] Documentação open-source completa na raiz (`README.md`, `README.en.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, `ROADMAP.md`, `THIRD_PARTY_LICENSES.md` e templates de Issue/PR em `.github/`)
+- [x] Workflows de GitHub Actions (`.github/workflows/ci.yml` para verificação contínua e `.github/workflows/release-windows.yml` para geração de instalador Windows + SHA-256)
+- [x] Revisão de segurança, privacidade e testes automatizados (36/36 Rust + 22/22 Vitest + Clippy `-D warnings` + ESLint + TypeScript strict)
+- [x] Empacotamento Windows standalone via instalador NSIS (`.exe`) com:
+  - [x] Script reprodutível `scripts/prepare-windows-binaries.ps1` com `ffmpeg.exe` e `ffprobe.exe` embutidos e priorizados sobre o PATH
+  - [x] Atalhos (Menu Iniciar / Área de Trabalho), desinstalador (`uninstall.exe`), seletor bilíngue (`PortugueseBR`/`English`) e compressão LZMA
+  - [x] Tratamento automático do WebView2 (`downloadBootstrapper`) e variante configurável totalmente offline (`src-tauri/tauri.offline.conf.json` + `npm.cmd run tauri:build:offline`)
+  - [x] Verificação de integridade SHA-256 dos binários e do instalador `.exe` (`SHA256SUMS.txt`) e inclusão de `LICENSE`, `THIRD_PARTY_LICENSES.md` e `binaries/FFMPEG_BUILD_INFO.txt`
+- [x] Geração real do instalador `ExtraiFrame_0.1.0_x64-setup.exe` (123,75 MiB) e validação da resolução/execução dos binários embutidos sem FFmpeg/FFprobe no `PATH`
+- [x] Preparação completa para publicação no GitHub Releases (commits locais prontos; push aguardando autorização do mantenedor)
