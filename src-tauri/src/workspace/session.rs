@@ -16,6 +16,7 @@ pub struct SessionManager {
     proxies_dir: PathBuf,
     frames_dir: PathBuf,
     thumbs_dir: PathBuf,
+    jobs_dir: PathBuf,
 }
 
 impl SessionManager {
@@ -29,10 +30,12 @@ impl SessionManager {
         let proxies_dir = root_dir.join("proxies");
         let frames_dir = root_dir.join("frames");
         let thumbs_dir = root_dir.join("thumbs");
+        let jobs_dir = root_dir.join("jobs");
 
         fs::create_dir_all(&proxies_dir)?;
         fs::create_dir_all(&frames_dir)?;
         fs::create_dir_all(&thumbs_dir)?;
+        fs::create_dir_all(&jobs_dir)?;
 
         Ok(Self {
             session_id,
@@ -40,6 +43,7 @@ impl SessionManager {
             proxies_dir,
             frames_dir,
             thumbs_dir,
+            jobs_dir,
         })
     }
 
@@ -63,10 +67,41 @@ impl SessionManager {
         &self.thumbs_dir
     }
 
-    pub fn cleanup(&self) {
-        if self.root_dir.exists() {
-            let _ = fs::remove_dir_all(&self.root_dir);
+    pub fn jobs_dir(&self) -> &Path {
+        &self.jobs_dir
+    }
+
+    pub fn create_job_dirs(
+        &self,
+        job_id: &str,
+    ) -> Result<(PathBuf, PathBuf, PathBuf), SessionError> {
+        let safe_job: String = job_id
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+            .take(48)
+            .collect();
+        let dir_name = if safe_job.is_empty() {
+            Uuid::new_v4().to_string()
+        } else {
+            safe_job
+        };
+
+        let job_root = self.jobs_dir.join(dir_name);
+        let job_frames = job_root.join("frames");
+        let job_thumbs = job_root.join("thumbs");
+        fs::create_dir_all(&job_frames)?;
+        fs::create_dir_all(&job_thumbs)?;
+        Ok((job_root, job_frames, job_thumbs))
+    }
+
+    pub fn cleanup_path(path: &Path) {
+        if path.exists() {
+            let _ = fs::remove_dir_all(path);
         }
+    }
+
+    pub fn cleanup(&self) {
+        Self::cleanup_path(&self.root_dir);
     }
 }
 
@@ -85,13 +120,21 @@ pub fn format_timestamp_for_filename(seconds: f64) -> String {
 }
 
 pub fn build_frame_file_name(sequence_number: u32, timestamp_seconds: f64) -> String {
+    build_frame_file_name_with_ext(sequence_number, timestamp_seconds, "png")
+}
+
+pub fn build_frame_file_name_with_ext(
+    sequence_number: u32,
+    timestamp_seconds: f64,
+    extension: &str,
+) -> String {
     let ts = format_timestamp_for_filename(timestamp_seconds);
-    format!("frame_{sequence_number:03}_{ts}.png")
+    format!("frame_{sequence_number:04}_{ts}.{extension}")
 }
 
 pub fn build_thumb_file_name(sequence_number: u32, timestamp_seconds: f64) -> String {
     let ts = format_timestamp_for_filename(timestamp_seconds);
-    format!("thumb_{sequence_number:03}_{ts}.jpg")
+    format!("thumb_{sequence_number:04}_{ts}.jpg")
 }
 
 #[cfg(test)]
@@ -107,11 +150,22 @@ mod tests {
     }
 
     #[test]
-    fn creates_and_cleans_up_session_directories() {
+    fn creates_and_cleans_up_session_and_job_directories() {
         let session = SessionManager::new().expect("create session");
         assert!(session.proxies_dir().exists());
         assert!(session.frames_dir().exists());
         assert!(session.thumbs_dir().exists());
+        assert!(session.jobs_dir().exists());
+
+        let (job_root, job_frames, job_thumbs) = session
+            .create_job_dirs("job-test_123")
+            .expect("create job dirs");
+        assert!(job_frames.exists());
+        assert!(job_thumbs.exists());
+
+        SessionManager::cleanup_path(&job_root);
+        assert!(!job_root.exists());
+
         let root = session.root_dir().to_path_buf();
         session.cleanup();
         assert!(!root.exists());

@@ -1,12 +1,15 @@
 use std::path::Path;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
-use crate::engine::{capture, ffmpeg, playback, probe};
+use crate::engine::jobs::ExtractionJobRegistry;
+use crate::engine::{capture, extract, ffmpeg, playback, probe};
 use crate::types::{
-    CaptureFrameRequest, CapturedFrame, MediaToolsCheckResult, MediaToolsConfig, PlaybackSource,
-    VideoMetadata,
+    CaptureFrameRequest, CapturedFrame, ExtractionEstimate, ExtractionRequest, ExtractionResult,
+    MediaToolsCheckResult, MediaToolsConfig, PlaybackSource, VideoMetadata,
 };
 use crate::workspace::session::SessionManager;
+
+pub const EXTRACTION_PROGRESS_EVENT: &str = "extraction://progress";
 
 fn allow_file_in_asset_scope(app: &AppHandle, path_str: &str) {
     let scope = app.asset_protocol_scope();
@@ -81,6 +84,81 @@ pub async fn capture_manual_frame(
 }
 
 #[tauri::command]
-pub fn cleanup_session(session: State<'_, SessionManager>) {
+pub async fn estimate_extraction(
+    request: ExtractionRequest,
+    config: Option<MediaToolsConfig>,
+) -> Result<ExtractionEstimate, String> {
+    let resolved_config = config.unwrap_or_default();
+    tauri::async_runtime::spawn_blocking(move || {
+        extract::estimate_extraction_from_path(&request, &resolved_config)
+    })
+    .await
+    .map_err(|e| format!("TASK_JOIN_ERROR:{e}"))?
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn extract_frames(
+    app: AppHandle,
+    session: State<'_, SessionManager>,
+    registry: State<'_, ExtractionJobRegistry>,
+    request: ExtractionRequest,
+    config: Option<MediaToolsConfig>,
+) -> Result<ExtractionResult, String> {
+    let resolved_config = config.unwrap_or_default();
+    let session_clone = session.inner().clone();
+    let registry_clone = registry.inner().clone();
+    let job_id = request.job_id.clone();
+    let cancel_flag = registry_clone.register(&job_id);
+    let app_for_events = app.clone();
+
+    let join_result = tauri::async_runtime::spawn_blocking(move || {
+        let outcome = extract::run_extraction(
+            &request,
+            &session_clone,
+            &resolved_config,
+            cancel_flag,
+            move |progress| {
+                let _ = app_for_events.emit(EXTRACTION_PROGRESS_EVENT, progress);
+            },
+        );
+        registry_clone.unregister(&job_id);
+        outcome
+    })
+    .await
+    .map_err(|e| format!("TASK_JOIN_ERROR:{e}"))?;
+
+    match join_result {
+        Ok(result) => {
+            for frame in &result.frames {
+                allow_file_in_asset_scope(&app, &frame.file_path);
+                allow_file_in_asset_scope(&app, &frame.thumbnail_path);
+            }
+            Ok(result)
+        }
+        Err(extract::ExtractionError::Cancelled) => Ok(ExtractionResult {
+            job_id: String::new(),
+            video_id: String::new(),
+            frames: Vec::new(),
+            total_frames: 0,
+            total_disk_bytes: 0,
+            elapsed_ms: 0,
+            cancelled: true,
+        }),
+        Err(err) => Err(err.to_string()),
+    }
+}
+
+#[tauri::command]
+pub fn cancel_extraction(registry: State<'_, ExtractionJobRegistry>, job_id: String) -> bool {
+    registry.cancel(&job_id)
+}
+
+#[tauri::command]
+pub fn cleanup_session(
+    session: State<'_, SessionManager>,
+    registry: State<'_, ExtractionJobRegistry>,
+) {
+    registry.cancel_all();
     session.cleanup();
 }

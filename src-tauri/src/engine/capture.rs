@@ -82,7 +82,16 @@ pub fn capture_manual_frame(
     let thumb_output = create_secure_command(&ffmpeg.path)
         .args(["-hide_banner", "-loglevel", "error", "-y", "-i"])
         .arg(&frame_path)
-        .args(["-vf", "scale='min(480,iw)':-2", "-q:v", "4"])
+        .args([
+            "-vf",
+            "scale='min(480,iw)':-2",
+            "-c:v",
+            "mjpeg",
+            "-strict",
+            "unofficial",
+            "-q:v",
+            "4",
+        ])
         .arg(&thumb_path)
         .output()
         .map_err(|e| CaptureError::ExecutionFailed(e.to_string()))?;
