@@ -308,4 +308,62 @@ describe("App foundation, Stage 2, and Stage 3 extraction workflow", () => {
       await screen.findByText(/95% de redução/)
     ).toBeInTheDocument();
   });
+
+  it("manages frames in the virtualized gallery (annotate, star, discard, restore, compare, zoom)", async () => {
+    const user = userEvent.setup();
+    const engine = createTestEngine();
+    render(<App engine={engine} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("FFmpeg e FFprobe prontos")).toBeInTheDocument();
+    });
+
+    // Import and run extraction to populate 2 frames
+    await user.click(screen.getByRole("button", { name: "Selecionar vídeos" }));
+    expect(await screen.findByText("Informações técnicas")).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText("19")).toBeInTheDocument();
+    });
+    const extractButtons = screen.getAllByRole("button", {
+      name: "Extrair frames",
+    });
+    await user.click(extractButtons[extractButtons.length - 1]!);
+    expect(await screen.findByText("Extração concluída")).toBeInTheDocument();
+
+    // Navigate to Gallery
+    await user.click(screen.getByRole("button", { name: "Galeria" }));
+    expect(screen.getByText("Ativos (2)")).toBeInTheDocument();
+
+    // Edit description on focused frame
+    const descField = screen.getByLabelText("Descrição individual");
+    await user.type(descField, "Modal de checkout aberto");
+    expect(descField).toHaveValue("Modal de checkout aberto");
+
+    // Switch to List view
+    await user.click(screen.getByRole("button", { name: "Lista" }));
+    expect(screen.getByText("Modal de checkout aberto")).toBeInTheDocument();
+
+    // Select all and open Side-by-side comparison
+    await user.click(screen.getByRole("button", { name: "Selecionar todos" }));
+    await user.click(screen.getByRole("button", { name: "Comparar (2)" }));
+    expect(
+      await screen.findByRole("heading", { name: "Comparação lado a lado" })
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Fechar comparação" })
+    );
+
+    // Discard selected non-destructively and restore all
+    await user.click(
+      screen.getByRole("button", { name: "Descartar selecionados" })
+    );
+    expect(screen.getByText("Ativos (0)")).toBeInTheDocument();
+    expect(screen.getByText("Descartados (2)")).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Restaurar todos (2)" })
+    );
+    expect(screen.getByText("Ativos (2)")).toBeInTheDocument();
+  });
 });

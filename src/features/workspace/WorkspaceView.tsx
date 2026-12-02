@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { NavSection } from "@/components/layout/types";
 import { ExtractionWorkspace } from "@/features/extraction/ExtractionWorkspace";
+import { GalleryWorkspace } from "@/features/gallery/GalleryWorkspace";
 import { VideosWorkspace } from "@/features/videos/VideosWorkspace";
 
 interface WorkspaceViewProps {
@@ -27,6 +28,15 @@ export function WorkspaceView({
       <ExtractionWorkspace
         onGoToVideos={() => onSelectSection("videos")}
         onRequestStartExtraction={onRequestStartExtraction}
+      />
+    );
+  }
+
+  if (section === "gallery") {
+    return (
+      <GalleryWorkspace
+        onGoToVideos={() => onSelectSection("videos")}
+        onGoToExtract={() => onSelectSection("extract")}
       />
     );
   }

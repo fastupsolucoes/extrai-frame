@@ -8,7 +8,8 @@
 - **Etapa 2 — Importação e Reprodução**: **Concluída e validada integralmente**
 - **Etapa 3 — Motor de Extração**: **Concluída e validada integralmente**
 - **Etapa 4 — Extração Inteligente para IA**: **Concluída e validada integralmente**
-- **Próxima etapa**: **Etapa 5 — Galeria de Frames**
+- **Etapa 5 — Galeria de Frames**: **Concluída e validada integralmente**
+- **Próxima etapa**: **Etapa 6 — Contexto para IA *(Marco do MVP)***
 - **Branch**: `main`
 
 ## Diagnóstico do Ambiente Local
@@ -31,26 +32,27 @@
 - Importação nativa de múltiplos vídeos e drag & drop, validação e metadados reais via FFprobe, player integrado com timeline, quadro a quadro, intervalo `In`/`Out`, proxy local automático em sessão temporária e captura manual de frames com marcadores clicáveis.
 
 ### Etapa 3 — Motor de Extração *(Concluída)*
-- Extração completa (com suporte a VFR), por intervalo, por quantidade e por trecho selecionado; configuração de resolução proporcional e qualidade (`PNG`, `JPG`, `WebP`); estimativa pré-extração com confirmação para alto volume; progresso real com tempo decorrido/ETA, cancelamento seguro e limpeza de temporários.
+- Extração completa (com suporte a VFR), por intervalo, por quantidade e por trecho selecionado; resolução proporcional e qualidade (`PNG`, `JPG`, `WebP`); estimativa pré-extração com confirmação para alto volume; progresso real com tempo decorrido/ETA, cancelamento seguro e limpeza de temporários.
 
 ### Etapa 4 — Extração Inteligente para IA *(Concluída)*
-- **Análise visual local em Rust (`smart_vision.rs`)**: streaming em baixa resolução (`160×90` grayscale, O(1) de RAM) combinando `dHash` 64-bit, diferença global filtrada contra ruído de compressão, grade regional `8×5` com SSIM local (especializada em detectar modais, menus, notificações, formulários e mensagens de erro), remoção de duplicados por limite de similaridade e filtro opcional de frames escuros (ADR-011).
-- **7 Perfis configuráveis**: *Interfaces e sistemas* (padrão), *Identificação de bugs*, *Tutoriais*, *Vídeos gerais*, *Contexto compacto para IA*, *Contexto detalhado para IA* e *Personalizado* (qualquer ajuste manual alterna automaticamente para personalizado mantendo todos os parâmetros editáveis).
-- **Interface e transparência**: método **Inteligente para IA** como padrão recomendado, fase `Analisando mudanças visuais` no progresso e na barra de status, resumo estatístico real de redução de redundância, preservação de capturas manuais e indicação clara de heurísticas visuais locais.
+- Análise visual local em Rust em streaming O(1) (`160×90` gray + `dHash` 64-bit + MAD filtrado + grade regional `8×5` com SSIM local), remoção de duplicados, filtro opcional de frames escuros, 7 perfis ajustáveis e estatísticas reais de redução de redundância.
 
-## Verificações Executadas (Etapa 4)
+### Etapa 5 — Galeria de Frames *(Concluída)*
+- **Virtualização real** em grade responsiva e lista com `@tanstack/react-virtual` (ADR-012) servindo miniaturas em disco via `assetProtocol`.
+- **Curadoria não destrutiva**: seleção individual e múltipla (`Ctrl+Click`, `Shift+Click`, selecionar todos), descarte sem alterar vídeo original/arquivos em disco e restauração individual, em lote ou total.
+- **Inspeção e comparação**: modal de ampliação em resolução original (`FrameLightboxDialog`) com navegação por setas, zoom 100%/ajustar e edição inline; modal de comparação lado a lado (`FrameCompareDialog`) com slots A/B, troca de lados e `Δt`.
+- **Organização e anotações**: ordenação (cronológica crescente/decrescente, relevância visual, importantes primeiro), filtros (ativos/descartados/todos, origem, importantes, anotados, busca por texto), marcação de importantes e editor lateral de descrições individuais e observações pronto para a Etapa 6.
+
+## Verificações Executadas (Etapa 5)
 
 | Verificação | Resultado | Detalhe |
 |---|---|---|
 | `npm.cmd run typecheck` | Passou | 0 erros (`tsc --noEmit`) |
 | `npm.cmd run lint` | Passou | 0 erros, 0 warnings (`eslint .`) |
-| `npm.cmd run test` | Passou | 4 suites, 13/13 testes Vitest (incluindo padrão Inteligente, troca de perfis e resumo de redução) |
+| `npm.cmd run test` | Passou | 4 suites, 14/14 testes Vitest (incluindo fluxo completo da Galeria: anotações, lista, comparação lado a lado, descarte e restauração) |
 | `npm.cmd run build` | Passou | Bundle de produção Vite gerado em `dist/` |
-| `cargo fmt --check` | Passou | Formatação Rust padronizada |
-| `cargo clippy --all-targets -- -D warnings` | Passou | 0 warnings |
-| `cargo test` | Passou | 25/25 testes Rust (incluindo simulação real de vídeo de interface UI com tela base → modal → toast de erro → troca de página, filtro de frames escuros, cap `max_frames` cronológico e cancelamento na fase de análise) |
-| `cargo build` | Passou | Binário desktop `extrai-frame.exe` compilado |
+| Backend Rust (Etapa 4, inalterado) | Válido | 25/25 testes Rust + 0 warnings Clippy |
 
 ## Próximas Atividades
 
-1. **Etapa 5 — Galeria de Frames**: visualização em grade e lista virtualizada, seleção individual/múltipla, descarte não destrutivo e restauração, comparação lado a lado, ampliação, ordenação, filtros, marcação de importantes, descrições individuais e observações.
+1. **Etapa 6 — Contexto para IA *(Marco do MVP)***: workspace dedicado com título, objetivo, descrição geral, instruções editáveis com 9 modelos locais, idioma independente do contexto exportado, ordem dos frames, estrutura organizada (`README.md`, `contexto.md`, `instrucoes.txt`, `manifesto.json`, `frames/` sem caminhos absolutos do host), exportação para pasta, pacote ZIP, Markdown/JSON, cópia de instruções para área de transferência e exportação direta para pasta de projeto.

@@ -153,6 +153,88 @@
       }
     }
   },
+  "gallery": {
+    "title": "Galeria de frames",
+    "subtitle": "Revise, selecione, compare, descarte redundâncias e adicione descrições e observações para o contexto de IA.",
+    "noVideoTitle": "Nenhum vídeo selecionado",
+    "noVideoDescription": "Importe um vídeo e extraia ou capture frames para gerenciá-los na galeria.",
+    "noFramesTitle": "Nenhum frame disponível",
+    "noFramesDescription": "Execute a Extração Inteligente na aba Extrair frames ou capture quadros manualmente no player.",
+    "goToExtract": "Ir para Extrair frames",
+    "goToVideos": "Ir para Vídeos",
+    "viewGrid": "Grade",
+    "viewList": "Lista",
+    "searchPlaceholder": "Buscar por timestamp, descrição ou observação...",
+    "filterStatus": {
+      "active": "Ativos ({{count}})",
+      "discarded": "Descartados ({{count}})",
+      "all": "Todos ({{count}})"
+    },
+    "filterSourceLabel": "Origem",
+    "filterSourceAll": "Todas as origens",
+    "filterImportantOnly": "Importantes",
+    "filterAnnotatedOnly": "Com anotações",
+    "sortLabel": "Ordenar por",
+    "sortOptions": {
+      "timeAsc": "Cronológica (0 → fim)",
+      "timeDesc": "Cronológica (fim → 0)",
+      "scoreDesc": "Maior relevância visual",
+      "importantFirst": "Importantes primeiro"
+    },
+    "selection": {
+      "count": "{{count}} selecionados",
+      "selectAll": "Selecionar todos",
+      "clear": "Limpar seleção",
+      "discardSelected": "Descartar selecionados",
+      "restoreSelected": "Restaurar selecionados",
+      "restoreAll": "Restaurar todos ({{count}})",
+      "markImportant": "Marcar importantes",
+      "unmarkImportant": "Remover marcação",
+      "compareSelected": "Comparar (2)"
+    },
+    "actions": {
+      "inspect": "Ampliar frame",
+      "compare": "Comparar lado a lado",
+      "toggleImportant": "Marcar como importante",
+      "discard": "Descartar da seleção",
+      "restore": "Restaurar frame",
+      "discardedBadge": "Descartado",
+      "importantBadge": "Importante",
+      "annotatedBadge": "Anotado"
+    },
+    "emptyFiltered": "Nenhum frame corresponde aos filtros atuais.",
+    "clearFilters": "Limpar filtros",
+    "detail": {
+      "heading": "Detalhes e anotações",
+      "selectHint": "Selecione um frame na galeria para editar descrição e observações.",
+      "frameNumber": "Frame #{{index}}",
+      "dimensions": "Dimensões",
+      "timestamp": "Timestamp",
+      "source": "Origem",
+      "reason": "Alteração detectada",
+      "descriptionLabel": "Descrição individual",
+      "descriptionPlaceholder": "Ex.: Modal de confirmação aberto após clicar em Salvar...",
+      "notesLabel": "Observações importantes",
+      "notesPlaceholder": "Ex.: Botão primário desalinhado ou mensagem de validação ausente...",
+      "nonDestructiveNote": "Descartar frames remove apenas da seleção atual; o vídeo original permanece intacto."
+    },
+    "lightbox": {
+      "close": "Fechar ampliação",
+      "previous": "Frame anterior (Seta esquerda)",
+      "next": "Próximo frame (Seta direita)",
+      "zoomFit": "Ajustar à tela",
+      "zoomActual": "Tamanho real (100%)"
+    },
+    "compare": {
+      "title": "Comparação lado a lado",
+      "close": "Fechar comparação",
+      "slotA": "Frame A",
+      "slotB": "Frame B",
+      "timeDelta": "Diferença de tempo: {{delta}}",
+      "swap": "Trocar lados",
+      "noDescription": "Sem descrição adicionada."
+    }
+  },
   "videos": {
     "importDialogTitle": "Selecionar vídeos locais",
     "importAction": "Selecionar vídeos",

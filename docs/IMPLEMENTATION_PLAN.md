@@ -37,12 +37,14 @@ O desenvolvimento segue 9 etapas incrementais. Cada etapa deve deixar o aplicati
 - [x] Método **Inteligente para IA** como padrão recomendado da interface, com preservação garantida de capturas manuais e estatísticas reais de redução de redundância
 - [x] Testes unitários e de integração com gravação sintética de interface UI (tela base → modal → toast de erro → troca de página) e cancelamento na fase de análise
 
-## Etapa 5 — Galeria de Frames
-- Visualização em grade e lista com virtualização (`@tanstack/react-virtual`)
-- Miniaturas sob demanda, numeração cronológica e timestamps
-- Seleção individual/múltipla, selecionar todos, descarte não destrutivo e restauração
-- Comparação lado a lado, ampliação, ordenação, filtros, marcação de importantes
-- Edição de descrições individuais e observações por frame
+## Etapa 5 — Galeria de Frames *(Concluída e validada)*
+- [x] Visualização em grade e lista com virtualização real (`@tanstack/react-virtual`) e colunas responsivas via `ResizeObserver`
+- [x] Miniaturas em disco sob demanda, numeração cronológica estável (`#001`..`#N`) e timestamps precisos
+- [x] Seleção individual e múltipla (`Ctrl+Click`, `Shift+Click`, checkboxes, selecionar todos, limpar seleção)
+- [x] Descarte não destrutivo da seleção e restauração individual, em lote ou total (preservando o vídeo original e arquivos em disco)
+- [x] Comparação lado a lado em alta resolução (`FrameCompareDialog`) com seletor de slots A/B, troca de lados e `Δt`
+- [x] Ampliação em alta resolução (`FrameLightboxDialog`) com navegação por teclado (`ArrowLeft`/`ArrowRight`), zoom 100%/ajustar e edição inline
+- [x] Ordenação (cronológica crescente/decrescente, relevância visual, importantes primeiro), filtros (ativos/descartados/todos, origem, importantes, anotados, busca por texto), marcação de importantes, descrições individuais e observações
 
 ## Etapa 6 — Contexto para IA *(Marco do MVP)*
 - Workspace dedicado **Contexto para IA** com título, objetivo, descrição geral, instruções e informações complementares

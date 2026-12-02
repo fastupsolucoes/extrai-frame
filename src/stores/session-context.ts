@@ -25,6 +25,13 @@ export interface SessionVideo {
   rangeEnd: number | null;
 }
 
+export interface SessionFrame extends CapturedFrame {
+  discarded: boolean;
+  important: boolean;
+  description: string;
+  notes: string;
+}
+
 export interface ImportErrorItem {
   id: string;
   fileName: string;
@@ -58,8 +65,10 @@ export interface SessionContextValue {
   videos: SessionVideo[];
   activeVideoId: string | null;
   activeVideo: SessionVideo | null;
-  frames: CapturedFrame[];
-  activeVideoFrames: CapturedFrame[];
+  frames: SessionFrame[];
+  activeFramesCount: number;
+  activeVideoFrames: SessionFrame[];
+  allActiveVideoFrames: SessionFrame[];
   importErrors: ImportErrorItem[];
   importing: boolean;
   capturing: boolean;
@@ -81,8 +90,17 @@ export interface SessionContextValue {
   captureFrameAt: (
     videoId: string,
     timestampSeconds: number
-  ) => Promise<CapturedFrame | null>;
+  ) => Promise<SessionFrame | null>;
   removeFrame: (frameId: string) => void;
+  discardFrames: (frameIds: string[]) => void;
+  restoreFrames: (frameIds: string[]) => void;
+  restoreAllDiscardedForVideo: (videoId: string) => void;
+  toggleFrameImportant: (frameId: string) => void;
+  setFramesImportant: (frameIds: string[], important: boolean) => void;
+  updateFrameAnnotation: (
+    frameId: string,
+    patch: { description?: string; notes?: string }
+  ) => void;
   clearImportErrors: () => void;
   updateExtractionConfig: (patch: Partial<ExtractionConfig>) => void;
   applySmartProfile: (profile: SmartProfile) => void;

@@ -153,6 +153,88 @@
       }
     }
   },
+  "gallery": {
+    "title": "Frame gallery",
+    "subtitle": "Review, select, compare, discard redundancies, and add descriptions and notes for AI context.",
+    "noVideoTitle": "No video selected",
+    "noVideoDescription": "Import a video and extract or capture frames to manage them in the gallery.",
+    "noFramesTitle": "No frames available",
+    "noFramesDescription": "Run Smart extraction in the Extract frames tab or capture frames manually in the player.",
+    "goToExtract": "Go to Extract frames",
+    "goToVideos": "Go to Videos",
+    "viewGrid": "Grid",
+    "viewList": "List",
+    "searchPlaceholder": "Search by timestamp, description, or notes...",
+    "filterStatus": {
+      "active": "Active ({{count}})",
+      "discarded": "Discarded ({{count}})",
+      "all": "All ({{count}})"
+    },
+    "filterSourceLabel": "Source",
+    "filterSourceAll": "All sources",
+    "filterImportantOnly": "Important",
+    "filterAnnotatedOnly": "Annotated",
+    "sortLabel": "Sort by",
+    "sortOptions": {
+      "timeAsc": "Chronological (0 → end)",
+      "timeDesc": "Chronological (end → 0)",
+      "scoreDesc": "Highest visual change",
+      "importantFirst": "Important first"
+    },
+    "selection": {
+      "count": "{{count}} selected",
+      "selectAll": "Select all",
+      "clear": "Clear selection",
+      "discardSelected": "Discard selected",
+      "restoreSelected": "Restore selected",
+      "restoreAll": "Restore all ({{count}})",
+      "markImportant": "Mark important",
+      "unmarkImportant": "Remove mark",
+      "compareSelected": "Compare (2)"
+    },
+    "actions": {
+      "inspect": "Zoom frame",
+      "compare": "Compare side by side",
+      "toggleImportant": "Mark as important",
+      "discard": "Discard from selection",
+      "restore": "Restore frame",
+      "discardedBadge": "Discarded",
+      "importantBadge": "Important",
+      "annotatedBadge": "Annotated"
+    },
+    "emptyFiltered": "No frames match the current filters.",
+    "clearFilters": "Clear filters",
+    "detail": {
+      "heading": "Details & annotations",
+      "selectHint": "Select a frame in the gallery to edit its description and notes.",
+      "frameNumber": "Frame #{{index}}",
+      "dimensions": "Dimensions",
+      "timestamp": "Timestamp",
+      "source": "Source",
+      "reason": "Detected change",
+      "descriptionLabel": "Individual description",
+      "descriptionPlaceholder": "E.g., Confirmation modal opened after clicking Save...",
+      "notesLabel": "Important notes",
+      "notesPlaceholder": "E.g., Misaligned primary button or missing validation message...",
+      "nonDestructiveNote": "Discarding frames only removes them from the current selection; the original video remains intact."
+    },
+    "lightbox": {
+      "close": "Close zoom",
+      "previous": "Previous frame (Left arrow)",
+      "next": "Next frame (Right arrow)",
+      "zoomFit": "Fit to screen",
+      "zoomActual": "Actual size (100%)"
+    },
+    "compare": {
+      "title": "Side-by-side comparison",
+      "close": "Close comparison",
+      "slotA": "Frame A",
+      "slotB": "Frame B",
+      "timeDelta": "Time delta: {{delta}}",
+      "swap": "Swap sides",
+      "noDescription": "No description added."
+    }
+  },
   "videos": {
     "importDialogTitle": "Select local videos",
     "importAction": "Select videos",

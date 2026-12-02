@@ -43,7 +43,7 @@ function AppShell({
   const { preferences, toggleLightDark } = usePreferences();
   const {
     videos,
-    frames,
+    activeFramesCount,
     isDraggingFiles,
     extractionEstimate,
     extractionJob,
@@ -177,18 +177,20 @@ function AppShell({
             )}
           </main>
 
-          {inspectorOpen && activeSection !== "settings" && (
-            <InspectorPanel
-              onRequestStartExtraction={handleRequestStartExtraction}
-            />
-          )}
+          {inspectorOpen &&
+            activeSection !== "settings" &&
+            activeSection !== "gallery" && (
+              <InspectorPanel
+                onRequestStartExtraction={handleRequestStartExtraction}
+              />
+            )}
         </div>
 
         <StatusBar
           mediaStatus={mediaStatus}
           checkingMedia={checkingMedia}
           videosCount={videos.length}
-          framesCount={frames.length}
+          framesCount={activeFramesCount}
           extractionRunning={extractionJob.running}
           extractionProgress={extractionJob.progress}
           onClickMediaStatus={() => onSelectSection("settings")}

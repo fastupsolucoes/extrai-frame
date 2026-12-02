@@ -24,6 +24,7 @@ import {
   type ExtractionJobState,
   type ImportErrorItem,
   type SessionContextValue,
+  type SessionFrame,
   type SessionVideo,
 } from "@/stores/session-context";
 
@@ -49,6 +50,16 @@ const INITIAL_JOB_STATE: ExtractionJobState = {
   cancelled: false,
   lastResult: null,
 };
+
+function toSessionFrame(frame: CapturedFrame): SessionFrame {
+  return {
+    ...frame,
+    discarded: false,
+    important: false,
+    description: "",
+    notes: "",
+  };
+}
 
 function extractFileName(filePath: string): string {
   const parts = filePath.split(/[/\\]/);
@@ -124,7 +135,7 @@ export function SessionProvider({
   const { preferences } = usePreferences();
   const [videos, setVideos] = useState<SessionVideo[]>([]);
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
-  const [frames, setFrames] = useState<CapturedFrame[]>([]);
+  const [frames, setFrames] = useState<SessionFrame[]>([]);
   const [importErrors, setImportErrors] = useState<ImportErrorItem[]>([]);
   const [importing, setImporting] = useState<boolean>(false);
   const [capturing, setCapturing] = useState<boolean>(false);
@@ -143,7 +154,7 @@ export function SessionProvider({
   const videosRef = useRef<SessionVideo[]>([]);
   videosRef.current = videos;
 
-  const framesRef = useRef<CapturedFrame[]>([]);
+  const framesRef = useRef<SessionFrame[]>([]);
   framesRef.current = frames;
 
   const activeJobIdRef = useRef<string | null>(null);
@@ -161,7 +172,6 @@ export function SessionProvider({
     [videos, activeVideoId]
   );
 
-  // Subscribe to real-time extraction progress events from Rust
   useEffect(() => {
     let active = true;
     let unlisten: (() => void) | undefined;
@@ -194,7 +204,6 @@ export function SessionProvider({
     };
   }, [engine]);
 
-  // Automatically compute pre-extraction estimate whenever active video or config changes
   useEffect(() => {
     if (!activeVideo) {
       setExtractionEstimate(null);
@@ -432,7 +441,7 @@ export function SessionProvider({
     async (
       videoId: string,
       timestampSeconds: number
-    ): Promise<CapturedFrame | null> => {
+    ): Promise<SessionFrame | null> => {
       const video = videosRef.current.find((v) => v.id === videoId);
       if (!video) return null;
 
@@ -457,14 +466,15 @@ export function SessionProvider({
           mediaConfig
         );
 
+        const sessionFrame = toSessionFrame(captured);
         setFrames((prev) =>
-          [...prev, captured].sort(
+          [...prev, sessionFrame].sort(
             (a, b) =>
               a.timestampSeconds - b.timestampSeconds ||
               a.sequenceNumber - b.sequenceNumber
           )
         );
-        return captured;
+        return sessionFrame;
       } catch (err) {
         setImportErrors((prev) => [
           {
@@ -482,9 +492,81 @@ export function SessionProvider({
     [engine, mediaConfig]
   );
 
-  const removeFrame = useCallback((frameId: string) => {
-    setFrames((prev) => prev.filter((f) => f.id !== frameId));
+  const discardFrames = useCallback((frameIds: string[]) => {
+    if (frameIds.length === 0) return;
+    const set = new Set(frameIds);
+    setFrames((prev) =>
+      prev.map((item) =>
+        set.has(item.id) ? { ...item, discarded: true } : item
+      )
+    );
   }, []);
+
+  const removeFrame = useCallback(
+    (frameId: string) => {
+      discardFrames([frameId]);
+    },
+    [discardFrames]
+  );
+
+  const restoreFrames = useCallback((frameIds: string[]) => {
+    if (frameIds.length === 0) return;
+    const set = new Set(frameIds);
+    setFrames((prev) =>
+      prev.map((item) =>
+        set.has(item.id) ? { ...item, discarded: false } : item
+      )
+    );
+  }, []);
+
+  const restoreAllDiscardedForVideo = useCallback((videoId: string) => {
+    setFrames((prev) =>
+      prev.map((item) =>
+        item.videoId === videoId && item.discarded
+          ? { ...item, discarded: false }
+          : item
+      )
+    );
+  }, []);
+
+  const toggleFrameImportant = useCallback((frameId: string) => {
+    setFrames((prev) =>
+      prev.map((item) =>
+        item.id === frameId ? { ...item, important: !item.important } : item
+      )
+    );
+  }, []);
+
+  const setFramesImportant = useCallback(
+    (frameIds: string[], important: boolean) => {
+      if (frameIds.length === 0) return;
+      const set = new Set(frameIds);
+      setFrames((prev) =>
+        prev.map((item) => (set.has(item.id) ? { ...item, important } : item))
+      );
+    },
+    []
+  );
+
+  const updateFrameAnnotation = useCallback(
+    (frameId: string, patch: { description?: string; notes?: string }) => {
+      setFrames((prev) =>
+        prev.map((item) =>
+          item.id === frameId
+            ? {
+                ...item,
+                description:
+                  patch.description !== undefined
+                    ? patch.description
+                    : item.description,
+                notes: patch.notes !== undefined ? patch.notes : item.notes,
+              }
+            : item
+        )
+      );
+    },
+    []
+  );
 
   const clearImportErrors = useCallback(() => {
     setImportErrors([]);
@@ -521,96 +603,112 @@ export function SessionProvider({
     []
   );
 
-  const startExtraction = useCallback(async (): Promise<ExtractionResult | null> => {
-    if (!activeVideo) return null;
+  const startExtraction =
+    useCallback(async (): Promise<ExtractionResult | null> => {
+      if (!activeVideo) return null;
 
-    const jobId = nextId("job");
-    activeJobIdRef.current = jobId;
-    const request = buildExtractionRequest(jobId, activeVideo, extractionConfig);
+      const jobId = nextId("job");
+      activeJobIdRef.current = jobId;
+      const request = buildExtractionRequest(
+        jobId,
+        activeVideo,
+        extractionConfig
+      );
 
-    setExtractionJob({
-      running: true,
-      jobId,
-      videoId: activeVideo.id,
-      progress: {
+      setExtractionJob({
+        running: true,
         jobId,
         videoId: activeVideo.id,
-        phase: "preparing",
-        processedFrames: 0,
-        estimatedTotalFrames: extractionEstimate?.estimatedFrames ?? 1,
-        percent: 0,
-        elapsedMs: 0,
-        estimatedRemainingMs: null,
-      },
-      errorCode: null,
-      errorDetail: null,
-      cancelled: false,
-      lastResult: null,
-    });
+        progress: {
+          jobId,
+          videoId: activeVideo.id,
+          phase: "preparing",
+          processedFrames: 0,
+          estimatedTotalFrames: extractionEstimate?.estimatedFrames ?? 1,
+          percent: 0,
+          elapsedMs: 0,
+          estimatedRemainingMs: null,
+        },
+        errorCode: null,
+        errorDetail: null,
+        cancelled: false,
+        lastResult: null,
+      });
 
-    try {
-      const result = await engine.extractFrames(request, mediaConfig);
+      try {
+        const result = await engine.extractFrames(request, mediaConfig);
 
-      if (result.cancelled) {
+        if (result.cancelled) {
+          setExtractionJob((prev) => ({
+            ...prev,
+            running: false,
+            cancelled: true,
+            lastResult: null,
+          }));
+          return result;
+        }
+
+        const extractedSessionFrames = result.frames.map(toSessionFrame);
+
+        setFrames((prev) => {
+          const otherVideos = prev.filter((f) => f.videoId !== activeVideo.id);
+          const preservedManual = extractionConfig.preserveManual
+            ? prev.filter(
+                (f) => f.videoId === activeVideo.id && f.source === "manual"
+              )
+            : [];
+          const combinedForVideo = [
+            ...preservedManual,
+            ...extractedSessionFrames,
+          ].sort(
+            (a, b) =>
+              a.timestampSeconds - b.timestampSeconds ||
+              a.sequenceNumber - b.sequenceNumber
+          );
+          return [...otherVideos, ...combinedForVideo];
+        });
+
         setExtractionJob((prev) => ({
           ...prev,
           running: false,
-          cancelled: true,
-          lastResult: null,
+          cancelled: false,
+          lastResult: result,
+          progress: prev.progress
+            ? {
+                ...prev.progress,
+                phase: "completed",
+                processedFrames: result.totalFrames,
+                estimatedTotalFrames: result.totalFrames,
+                percent: 100,
+                elapsedMs: result.elapsedMs,
+                estimatedRemainingMs: 0,
+              }
+            : null,
         }));
+
         return result;
+      } catch (err) {
+        const errorCode = classifyErrorCode(err);
+        const errorDetail = err instanceof Error ? err.message : String(err);
+        setExtractionJob((prev) => ({
+          ...prev,
+          running: false,
+          errorCode,
+          errorDetail,
+        }));
+        return null;
+      } finally {
+        if (activeJobIdRef.current === jobId) {
+          activeJobIdRef.current = null;
+        }
       }
-
-      setFrames((prev) => {
-        const otherVideos = prev.filter((f) => f.videoId !== activeVideo.id);
-        const preservedManual = extractionConfig.preserveManual
-          ? prev.filter(
-              (f) => f.videoId === activeVideo.id && f.source === "manual"
-            )
-          : [];
-        const combinedForVideo = [...preservedManual, ...result.frames].sort(
-          (a, b) =>
-            a.timestampSeconds - b.timestampSeconds ||
-            a.sequenceNumber - b.sequenceNumber
-        );
-        return [...otherVideos, ...combinedForVideo];
-      });
-
-      setExtractionJob((prev) => ({
-        ...prev,
-        running: false,
-        cancelled: false,
-        lastResult: result,
-        progress: prev.progress
-          ? {
-              ...prev.progress,
-              phase: "completed",
-              processedFrames: result.totalFrames,
-              estimatedTotalFrames: result.totalFrames,
-              percent: 100,
-              elapsedMs: result.elapsedMs,
-              estimatedRemainingMs: 0,
-            }
-          : null,
-      }));
-
-      return result;
-    } catch (err) {
-      const errorCode = classifyErrorCode(err);
-      const errorDetail = err instanceof Error ? err.message : String(err);
-      setExtractionJob((prev) => ({
-        ...prev,
-        running: false,
-        errorCode,
-        errorDetail,
-      }));
-      return null;
-    } finally {
-      if (activeJobIdRef.current === jobId) {
-        activeJobIdRef.current = null;
-      }
-    }
-  }, [activeVideo, engine, extractionConfig, extractionEstimate, mediaConfig]);
+    }, [
+      activeVideo,
+      engine,
+      extractionConfig,
+      extractionEstimate,
+      mediaConfig,
+    ]);
 
   const cancelActiveExtraction = useCallback(async () => {
     const jobId = activeJobIdRef.current;
@@ -618,10 +716,20 @@ export function SessionProvider({
     await engine.cancelExtraction(jobId);
   }, [engine]);
 
-  const activeVideoFrames = useMemo(
+  const allActiveVideoFrames = useMemo(
     () =>
       activeVideoId ? frames.filter((f) => f.videoId === activeVideoId) : [],
     [frames, activeVideoId]
+  );
+
+  const activeVideoFrames = useMemo(
+    () => allActiveVideoFrames.filter((f) => !f.discarded),
+    [allActiveVideoFrames]
+  );
+
+  const activeFramesCount = useMemo(
+    () => frames.filter((f) => !f.discarded).length,
+    [frames]
   );
 
   const toAssetUrl = useCallback(
@@ -635,7 +743,9 @@ export function SessionProvider({
       activeVideoId,
       activeVideo,
       frames,
+      activeFramesCount,
       activeVideoFrames,
+      allActiveVideoFrames,
       importErrors,
       importing,
       capturing,
@@ -652,6 +762,12 @@ export function SessionProvider({
       setVideoRange,
       captureFrameAt,
       removeFrame,
+      discardFrames,
+      restoreFrames,
+      restoreAllDiscardedForVideo,
+      toggleFrameImportant,
+      setFramesImportant,
+      updateFrameAnnotation,
       clearImportErrors,
       updateExtractionConfig,
       applySmartProfile,
@@ -665,7 +781,9 @@ export function SessionProvider({
       activeVideoId,
       activeVideo,
       frames,
+      activeFramesCount,
       activeVideoFrames,
+      allActiveVideoFrames,
       importErrors,
       importing,
       capturing,
@@ -682,6 +800,12 @@ export function SessionProvider({
       setVideoRange,
       captureFrameAt,
       removeFrame,
+      discardFrames,
+      restoreFrames,
+      restoreAllDiscardedForVideo,
+      toggleFrameImportant,
+      setFramesImportant,
+      updateFrameAnnotation,
       clearImportErrors,
       updateExtractionConfig,
       applySmartProfile,
