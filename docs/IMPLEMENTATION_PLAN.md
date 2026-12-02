@@ -30,12 +30,12 @@ O desenvolvimento segue 9 etapas incrementais. Cada etapa deve deixar o aplicati
 - [x] Geração simultânea de miniaturas em disco (`filter_complex split=2`) e carregamento progressivo na interface sem sobrecarregar memória
 - [x] Validação automatizada com múltiplos formatos (MP4, WebM VP9, MKV), VFR, caminhos com espaços/acentos, cancelamento e limpeza de temporários
 
-## Etapa 4 — Extração Inteligente para IA
-- Algoritmos locais em Rust (sem APIs externas): hash perceptual (dHash/pHash), comparação de luminosidade/regiões, diferença estrutural voltada para mudanças em UI (modais, menus, formulários, notificações, erros)
-- Remoção de frames duplicados e filtro opcional de frames escuros
-- Perfis configuráveis: Interfaces e sistemas, Identificação de bugs, Tutoriais, Vídeos gerais, Contexto compacto para IA, Contexto detalhado para IA, Personalizado
-- Preservação garantida de frames capturados manualmente
-- Testes automatizados com sequências sintéticas simulando mudanças de interface
+## Etapa 4 — Extração Inteligente para IA *(Concluída e validada)*
+- [x] Algoritmos visuais locais em Rust em streaming O(1) de memória (sem APIs externas): hash perceptual `dHash` 64-bit, diferença global filtrada contra ruído de compressão, análise em grade regional `8×5` com SSIM local (otimizada para modais, menus, formulários, notificações e mensagens de erro)
+- [x] Remoção de frames duplicados configurável (`similarityThreshold`) e filtro opcional de frames escuros
+- [x] 7 perfis predefinidos totalmente ajustáveis: Interfaces e sistemas, Identificação de bugs, Tutoriais, Vídeos gerais, Contexto compacto para IA, Contexto detalhado para IA e Personalizado
+- [x] Método **Inteligente para IA** como padrão recomendado da interface, com preservação garantida de capturas manuais e estatísticas reais de redução de redundância
+- [x] Testes unitários e de integração com gravação sintética de interface UI (tela base → modal → toast de erro → troca de página) e cancelamento na fase de análise
 
 ## Etapa 5 — Galeria de Frames
 - Visualização em grade e lista com virtualização (`@tanstack/react-virtual`)

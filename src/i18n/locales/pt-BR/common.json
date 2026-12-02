@@ -29,6 +29,14 @@
   "inspector": {
     "title": "Parâmetros de extração",
     "methodLabel": "Método de extração",
+    "profileLabel": "Perfil inteligente",
+    "sensitivityLabel": "Sensibilidade visual",
+    "similarityLabel": "Limite de similaridade",
+    "minIntervalLabel": "Intervalo mín. (s)",
+    "maxFramesLabel": "Máx. de frames",
+    "removeDuplicates": "Remover frames duplicados",
+    "skipDarkFrames": "Ignorar frames escuros",
+    "smartHeuristicNote": "Análise visual local (dHash + regiões + estrutura) sem uso de APIs externas.",
     "rangeSubModeLabel": "Modo dentro do trecho",
     "intervalLabel": "Intervalo (segundos)",
     "frameCountLabel": "Quantidade de imagens",
@@ -40,14 +48,32 @@
     "actionExtracting": "Extraindo...",
     "actionCancel": "Cancelar extração",
     "noVideoHint": "Importe um vídeo para habilitar a extração.",
-    "smartStage4Hint": "Extração inteligente para IA será adicionada na Etapa 4.",
     "activeRangeLabel": "Trecho selecionado",
     "rangeDefaultFullHint": "Sem trecho definido no player; será usado o vídeo inteiro.",
     "methods": {
+      "smart": "Inteligente para IA (recomendado)",
       "interval": "Por intervalo de tempo",
       "count": "Por quantidade de imagens",
       "range": "Por trecho selecionado",
       "full": "Extração completa (todos os frames)"
+    },
+    "profiles": {
+      "ui": "Interfaces e sistemas",
+      "bugs": "Identificação de bugs",
+      "tutorials": "Tutoriais",
+      "general": "Vídeos gerais",
+      "compact": "Contexto compacto para IA",
+      "detailed": "Contexto detalhado para IA",
+      "custom": "Personalizado"
+    },
+    "profileHints": {
+      "ui": "Prioriza pequenas mudanças em páginas, modais, menus, formulários e notificações.",
+      "bugs": "Alta sensibilidade e intervalo curto para preservar etapas próximas a erros (mantém telas escuras).",
+      "tutorials": "Equilibra transições e etapas de demonstração sem gerar excesso de imagens.",
+      "general": "Prioriza mudanças globais de cena em vídeos convencionais.",
+      "compact": "Seleciona até 15 imagens altamente representativas para prompts enxutos.",
+      "detailed": "Preserva mais etapas visuais (até 80 frames) para análises minuciosas.",
+      "custom": "Parâmetros ajustados manualmente."
     },
     "rangeSubModes": {
       "interval": "Intervalo no trecho",
@@ -68,19 +94,19 @@
   },
   "extraction": {
     "title": "Motor de extração",
-    "subtitle": "Configure o método, revise a estimativa de frames e espaço em disco e execute o processamento assíncrono local.",
+    "subtitle": "Configure o método ou perfil inteligente, revise a estimativa e execute o processamento local.",
     "noVideoTitle": "Nenhum vídeo selecionado",
     "noVideoDescription": "Importe ou selecione um vídeo na aba Vídeos para estimar e extrair frames.",
     "goToVideos": "Ir para Vídeos",
     "estimate": {
       "heading": "Estimativa antes de iniciar",
       "computing": "Calculando estimativa...",
-      "framesLabel": "Frames estimados",
+      "framesLabel": "Frames estimados (máx.)",
       "diskLabel": "Espaço estimado em disco",
       "outputSizeLabel": "Dimensão de saída",
       "durationLabel": "Duração analisada",
       "fullWarning": "A extração completa gera um arquivo para cada quadro do vídeo e pode consumir bastante espaço em disco.",
-      "highVolumeWarning": "Alto volume detectado ({{frames}} frames, ~{{size}}). Considere usar intervalo, quantidade ou resolução reduzida."
+      "highVolumeWarning": "Alto volume detectado ({{frames}} frames, ~{{size}}). Considere usar Extração Inteligente, intervalo ou resolução reduzida."
     },
     "confirm": {
       "title": "Confirmar extração de alto volume",
@@ -92,21 +118,23 @@
     "progress": {
       "heading": "Progresso do processamento",
       "phasePreparing": "Preparando FFmpeg e diretório temporário...",
-      "phaseExtracting": "Extraindo frames e gerando miniaturas...",
+      "phaseAnalyzing": "Analisando mudanças visuais e removendo duplicados...",
+      "phaseExtracting": "Extraindo frames relevantes e gerando miniaturas...",
       "phaseFinalizing": "Organizando timestamps e arquivos...",
       "phaseCompleted": "Extração concluída",
       "phaseCancelled": "Extração cancelada — arquivos temporários parciais removidos.",
       "phaseFailed": "Falha durante a extração",
-      "framesProcessed": "Frames processados",
+      "framesProcessed": "Quadros / frames",
       "elapsed": "Tempo decorrido",
       "remaining": "Estimativa restante",
       "calculating": "Calculando...",
       "cancelButton": "Cancelar",
-      "summary": "{{count}} frames extraídos • {{size}} em disco temporário • {{elapsed}}"
+      "summary": "{{count}} frames extraídos • {{size}} em disco temporário • {{elapsed}}",
+      "smartSummary": "Análise inteligente: {{analyzed}} amostras analisadas • {{duplicates}} redundantes descartados • {{dark}} escuros ignorados • {{reduction}}% de redução"
     },
     "results": {
       "heading": "Frames disponíveis para o vídeo ativo",
-      "empty": "Nenhum frame extraído ainda. Ajuste os parâmetros no painel direito e clique em \"Extrair frames\".",
+      "empty": "Nenhum frame extraído ainda. Ajuste o perfil no painel direito e clique em \"Extrair frames\".",
       "showingCount": "Exibindo {{shown}} de {{total}} frames",
       "loadMore": "Carregar mais {{count}} frames",
       "sourceBadges": {
@@ -116,6 +144,12 @@
         "count": "Quantidade",
         "range": "Trecho",
         "smart": "Inteligente"
+      },
+      "reasonBadges": {
+        "initialFrame": "Início",
+        "sceneChange": "Mudança de tela",
+        "regionChange": "Alteração regional",
+        "structuralChange": "Mudança visual"
       }
     }
   },
@@ -209,7 +243,7 @@
     },
     "extract": {
       "title": "Motor de extração",
-      "subtitle": "Configure o método e acompanhe a extração assíncrona em tempo real.",
+      "subtitle": "Configure o método inteligente e acompanhe a extração assíncrona em tempo real.",
       "stageNotice": "Selecione um vídeo para iniciar."
     },
     "gallery": {
@@ -236,7 +270,7 @@
       "heading": "Fluxo de trabalho",
       "step1": "1. Importar vídeo local ou gravar a tela",
       "step2": "2. Analisar metadados técnicos via FFprobe",
-      "step3": "3. Extrair frames (intervalo, quantidade, trecho, completa ou manual)",
+      "step3": "3. Extrair frames (Inteligente para IA, intervalo, quantidade, trecho ou manual)",
       "step4": "4. Revisar e anotar frames relevantes na galeria",
       "step5": "5. Gerar e exportar o pacote de Contexto para IA"
     }
@@ -296,6 +330,7 @@
     "toolsReady": "FFmpeg e FFprobe prontos",
     "toolsMissing": "FFmpeg/FFprobe ausentes",
     "toolsBrowserOnly": "Motor nativo inativo (navegador)",
+    "analyzingStatus": "Analisando: {{processed}}/{{total}} ({{percent}}%)",
     "extractingStatus": "Extraindo: {{processed}}/{{total}} ({{percent}}%)",
     "videosCount": "{{count}} vídeos",
     "framesCount": "{{count}} frames",

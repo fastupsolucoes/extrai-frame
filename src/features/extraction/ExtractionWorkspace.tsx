@@ -85,6 +85,7 @@ export function ExtractionWorkspace({
   const phaseLabel = progress
     ? {
         preparing: t("extraction.progress.phasePreparing"),
+        analyzing: t("extraction.progress.phaseAnalyzing"),
         extracting: t("extraction.progress.phaseExtracting"),
         finalizing: t("extraction.progress.phaseFinalizing"),
         completed: t("extraction.progress.phaseCompleted"),
@@ -304,17 +305,34 @@ export function ExtractionWorkspace({
             {extractionJob.lastResult &&
               !extractionJob.running &&
               !extractionJob.cancelled && (
-                <p className="mt-2.5 font-mono text-[11px] text-[var(--status-ok)]">
-                  {t("extraction.progress.summary", {
-                    count: extractionJob.lastResult.totalFrames,
-                    size: formatFileSize(
-                      extractionJob.lastResult.totalDiskBytes
-                    ),
-                    elapsed: formatElapsedMs(
-                      extractionJob.lastResult.elapsedMs
-                    ),
-                  })}
-                </p>
+                <div className="mt-2.5 flex flex-col gap-1">
+                  <p className="font-mono text-[11px] text-[var(--status-ok)]">
+                    {t("extraction.progress.summary", {
+                      count: extractionJob.lastResult.totalFrames,
+                      size: formatFileSize(
+                        extractionJob.lastResult.totalDiskBytes
+                      ),
+                      elapsed: formatElapsedMs(
+                        extractionJob.lastResult.elapsedMs
+                      ),
+                    })}
+                  </p>
+                  {extractionJob.lastResult.smartStats && (
+                    <p className="font-mono text-[11px] text-[var(--muted-foreground)]">
+                      {t("extraction.progress.smartSummary", {
+                        analyzed:
+                          extractionJob.lastResult.smartStats.analyzedSamples,
+                        duplicates:
+                          extractionJob.lastResult.smartStats
+                            .discardedDuplicates,
+                        dark: extractionJob.lastResult.smartStats
+                          .discardedDarkFrames,
+                        reduction:
+                          extractionJob.lastResult.smartStats.reductionPercent,
+                      })}
+                    </p>
+                  )}
+                </div>
               )}
 
             {extractionJob.errorCode && (
@@ -373,8 +391,18 @@ export function ExtractionWorkspace({
                             {formatTimestamp(frame.timestampSeconds)}
                           </span>
                         </div>
-                        <div className="mt-0.5 text-[10px] text-[var(--muted-foreground)]">
-                          {t(`extraction.results.sourceBadges.${frame.source}`)}
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-[var(--muted-foreground)]">
+                          <span>
+                            {t(`extraction.results.sourceBadges.${frame.source}`)}
+                          </span>
+                          {frame.changeReason && (
+                            <span>
+                              •{" "}
+                              {t(
+                                `extraction.results.reasonBadges.${frame.changeReason}`
+                              )}
+                            </span>
+                          )}
                         </div>
                       </div>
 

@@ -125,6 +125,16 @@ function createTestEngine(
         totalDiskBytes: 240_000,
         elapsedMs: 320,
         cancelled: false,
+        smartStats:
+          req.mode === "smart"
+            ? {
+                analyzedSamples: 40,
+                discardedDuplicates: 36,
+                discardedDarkFrames: 2,
+                selectedFrames: 2,
+                reductionPercent: 95,
+              }
+            : undefined,
       })
     ),
     cancelExtraction: vi.fn().mockResolvedValue(true),
@@ -263,5 +273,39 @@ describe("App foundation, Stage 2, and Stage 3 extraction workflow", () => {
       await screen.findByText("Extração concluída")
     ).toBeInTheDocument();
     expect(screen.getByText("2 frames")).toBeInTheDocument();
+  });
+
+  it("defaults to Smart for AI extraction, applies profiles, and displays reduction summary", async () => {
+    const user = userEvent.setup();
+    const engine = createTestEngine();
+    render(<App engine={engine} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("FFmpeg e FFprobe prontos")).toBeInTheDocument();
+    });
+
+    const methodSelect = screen.getByLabelText("Método de extração") as HTMLSelectElement;
+    expect(methodSelect.value).toBe("smart");
+
+    const profileSelect = screen.getByLabelText("Perfil inteligente") as HTMLSelectElement;
+    expect(profileSelect.value).toBe("ui");
+    await user.selectOptions(profileSelect, "bugs");
+    expect(profileSelect.value).toBe("bugs");
+
+    await user.click(screen.getByRole("button", { name: "Selecionar vídeos" }));
+    expect(await screen.findByText("Informações técnicas")).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText("19")).toBeInTheDocument();
+    });
+
+    const extractButtons = screen.getAllByRole("button", {
+      name: "Extrair frames",
+    });
+    await user.click(extractButtons[extractButtons.length - 1]!);
+
+    expect(
+      await screen.findByText(/95% de redução/)
+    ).toBeInTheDocument();
   });
 });

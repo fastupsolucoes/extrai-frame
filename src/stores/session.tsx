@@ -6,13 +6,16 @@ import React, {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import type {
-  CapturedFrame,
-  ExtractionEstimate,
-  ExtractionRequest,
-  ExtractionResult,
-  MediaToolsConfig,
-  ProcessingEngine,
+import {
+  SMART_PROFILE_PRESETS,
+  type CapturedFrame,
+  type ExtractionEstimate,
+  type ExtractionRequest,
+  type ExtractionResult,
+  type MediaToolsConfig,
+  type ProcessingEngine,
+  type SmartExtractionOptions,
+  type SmartProfile,
 } from "@/engine";
 import { usePreferences } from "@/stores/preferences-context";
 import {
@@ -25,10 +28,11 @@ import {
 } from "@/stores/session-context";
 
 const DEFAULT_EXTRACTION_CONFIG: ExtractionConfig = {
-  mode: "interval",
+  mode: "smart",
   intervalSeconds: 1,
   frameCount: 20,
   rangeSubMode: "interval",
+  smartOptions: { ...SMART_PROFILE_PRESETS.ui },
   resolution: "original",
   outputFormat: "png",
   quality: 90,
@@ -100,6 +104,7 @@ function buildExtractionRequest(
     rangeStart,
     rangeEnd,
     rangeSubMode: config.mode === "range" ? config.rangeSubMode : null,
+    smartOptions: config.mode === "smart" ? config.smartOptions : null,
     resolution: config.resolution,
     outputFormat: config.outputFormat,
     quality: config.quality,
@@ -492,6 +497,30 @@ export function SessionProvider({
     []
   );
 
+  const applySmartProfile = useCallback((profile: SmartProfile) => {
+    setExtractionConfig((prev) => ({
+      ...prev,
+      smartOptions:
+        profile === "custom"
+          ? { ...prev.smartOptions, profile: "custom" }
+          : { ...SMART_PROFILE_PRESETS[profile] },
+    }));
+  }, []);
+
+  const updateSmartOptions = useCallback(
+    (patch: Partial<SmartExtractionOptions>) => {
+      setExtractionConfig((prev) => ({
+        ...prev,
+        smartOptions: {
+          ...prev.smartOptions,
+          ...patch,
+          profile: patch.profile ?? "custom",
+        },
+      }));
+    },
+    []
+  );
+
   const startExtraction = useCallback(async (): Promise<ExtractionResult | null> => {
     if (!activeVideo) return null;
 
@@ -625,6 +654,8 @@ export function SessionProvider({
       removeFrame,
       clearImportErrors,
       updateExtractionConfig,
+      applySmartProfile,
+      updateSmartOptions,
       startExtraction,
       cancelActiveExtraction,
       toAssetUrl,
@@ -653,6 +684,8 @@ export function SessionProvider({
       removeFrame,
       clearImportErrors,
       updateExtractionConfig,
+      applySmartProfile,
+      updateSmartOptions,
       startExtraction,
       cancelActiveExtraction,
       toAssetUrl,

@@ -72,11 +72,16 @@ export function StatusBar({
               className="inline-flex items-center gap-2 font-mono text-[var(--foreground)] hover:underline cursor-pointer"
             >
               <span>
-                {t("statusbar.extractingStatus", {
-                  processed: extractionProgress.processedFrames,
-                  total: extractionProgress.estimatedTotalFrames,
-                  percent: Math.round(extractionProgress.percent),
-                })}
+                {t(
+                  extractionProgress.phase === "analyzing"
+                    ? "statusbar.analyzingStatus"
+                    : "statusbar.extractingStatus",
+                  {
+                    processed: extractionProgress.processedFrames,
+                    total: extractionProgress.estimatedTotalFrames,
+                    percent: Math.round(extractionProgress.percent),
+                  }
+                )}
               </span>
               <span className="inline-block h-1.5 w-16 overflow-hidden rounded-[2px] bg-[var(--border-strong)]">
                 <span

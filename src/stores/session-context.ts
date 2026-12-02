@@ -8,6 +8,8 @@ import type {
   OutputImageFormat,
   RangeSubMode,
   ResolutionPreset,
+  SmartExtractionOptions,
+  SmartProfile,
   VideoMetadata,
 } from "@/engine";
 
@@ -34,6 +36,7 @@ export interface ExtractionConfig {
   intervalSeconds: number;
   frameCount: number;
   rangeSubMode: RangeSubMode;
+  smartOptions: SmartExtractionOptions;
   resolution: ResolutionPreset;
   outputFormat: OutputImageFormat;
   quality: number;
@@ -82,6 +85,8 @@ export interface SessionContextValue {
   removeFrame: (frameId: string) => void;
   clearImportErrors: () => void;
   updateExtractionConfig: (patch: Partial<ExtractionConfig>) => void;
+  applySmartProfile: (profile: SmartProfile) => void;
+  updateSmartOptions: (patch: Partial<SmartExtractionOptions>) => void;
   startExtraction: () => Promise<ExtractionResult | null>;
   cancelActiveExtraction: () => Promise<void>;
   toAssetUrl: (filePath: string) => string;

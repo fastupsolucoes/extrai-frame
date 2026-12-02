@@ -29,6 +29,14 @@
   "inspector": {
     "title": "Extraction parameters",
     "methodLabel": "Extraction method",
+    "profileLabel": "Smart profile",
+    "sensitivityLabel": "Visual sensitivity",
+    "similarityLabel": "Similarity threshold",
+    "minIntervalLabel": "Min interval (s)",
+    "maxFramesLabel": "Max frames",
+    "removeDuplicates": "Remove duplicate frames",
+    "skipDarkFrames": "Skip dark frames",
+    "smartHeuristicNote": "Local visual heuristics (dHash + regions + structure) without external AI APIs.",
     "rangeSubModeLabel": "Mode within range",
     "intervalLabel": "Interval (seconds)",
     "frameCountLabel": "Image count",
@@ -40,14 +48,32 @@
     "actionExtracting": "Extracting...",
     "actionCancel": "Cancel extraction",
     "noVideoHint": "Import a video to enable extraction.",
-    "smartStage4Hint": "Smart for AI extraction will be added in Stage 4.",
     "activeRangeLabel": "Selected range",
     "rangeDefaultFullHint": "No range set in player; the full video duration will be used.",
     "methods": {
+      "smart": "Smart for AI (recommended)",
       "interval": "By time interval",
       "count": "By image count",
       "range": "By selected range",
       "full": "Full extraction (all frames)"
+    },
+    "profiles": {
+      "ui": "Interfaces & systems",
+      "bugs": "Bug reporting",
+      "tutorials": "Tutorials",
+      "general": "General videos",
+      "compact": "Compact AI context",
+      "detailed": "Detailed AI context",
+      "custom": "Custom"
+    },
+    "profileHints": {
+      "ui": "Prioritizes compact UI shifts across pages, modals, menus, forms, and notifications.",
+      "bugs": "High sensitivity and short interval to preserve steps around errors (keeps dark frames).",
+      "tutorials": "Balances step transitions and demonstrations without excessive images.",
+      "general": "Prioritizes broader scene changes for general videos.",
+      "compact": "Selects up to 15 highly representative frames for concise AI prompts.",
+      "detailed": "Preserves more visual steps (up to 80 frames) for deep inspection.",
+      "custom": "Parameters manually adjusted."
     },
     "rangeSubModes": {
       "interval": "Interval within range",
@@ -68,19 +94,19 @@
   },
   "extraction": {
     "title": "Extraction engine",
-    "subtitle": "Configure the method, review frame count and disk estimates, and run local asynchronous processing.",
+    "subtitle": "Configure the method or smart profile, review estimates, and run local asynchronous processing.",
     "noVideoTitle": "No video selected",
     "noVideoDescription": "Import or select a video in the Videos tab to estimate and extract frames.",
     "goToVideos": "Go to Videos",
     "estimate": {
       "heading": "Pre-extraction estimate",
       "computing": "Calculating estimate...",
-      "framesLabel": "Estimated frames",
+      "framesLabel": "Estimated frames (max)",
       "diskLabel": "Estimated disk space",
       "outputSizeLabel": "Output dimensions",
       "durationLabel": "Analyzed duration",
       "fullWarning": "Full extraction outputs one file per video frame and may consume significant disk space.",
-      "highVolumeWarning": "High volume detected ({{frames}} frames, ~{{size}}). Consider interval, count, or lower resolution."
+      "highVolumeWarning": "High volume detected ({{frames}} frames, ~{{size}}). Consider Smart extraction, interval, or lower resolution."
     },
     "confirm": {
       "title": "Confirm high-volume extraction",
@@ -92,21 +118,23 @@
     "progress": {
       "heading": "Processing progress",
       "phasePreparing": "Preparing FFmpeg and temporary workspace...",
-      "phaseExtracting": "Extracting frames and generating thumbnails...",
+      "phaseAnalyzing": "Analyzing visual changes and removing duplicates...",
+      "phaseExtracting": "Extracting relevant frames and generating thumbnails...",
       "phaseFinalizing": "Organizing timestamps and files...",
       "phaseCompleted": "Extraction completed",
       "phaseCancelled": "Extraction cancelled — partial temporary files cleaned up.",
       "phaseFailed": "Extraction failed",
-      "framesProcessed": "Frames processed",
+      "framesProcessed": "Samples / frames",
       "elapsed": "Elapsed time",
       "remaining": "Estimated remaining",
       "calculating": "Calculating...",
       "cancelButton": "Cancel",
-      "summary": "{{count}} frames extracted • {{size}} temporary disk used • {{elapsed}}"
+      "summary": "{{count}} frames extracted • {{size}} temporary disk used • {{elapsed}}",
+      "smartSummary": "Smart analysis: {{analyzed}} samples analyzed • {{duplicates}} redundant discarded • {{dark}} dark skipped • {{reduction}}% reduction"
     },
     "results": {
       "heading": "Frames available for active video",
-      "empty": "No frames extracted yet. Configure parameters in the right panel and click \"Extract frames\".",
+      "empty": "No frames extracted yet. Adjust the profile in the right panel and click \"Extract frames\".",
       "showingCount": "Showing {{shown}} of {{total}} frames",
       "loadMore": "Load {{count}} more frames",
       "sourceBadges": {
@@ -116,6 +144,12 @@
         "count": "Count",
         "range": "Range",
         "smart": "Smart"
+      },
+      "reasonBadges": {
+        "initialFrame": "Start",
+        "sceneChange": "Screen change",
+        "regionChange": "Regional change",
+        "structuralChange": "Visual change"
       }
     }
   },
@@ -209,7 +243,7 @@
     },
     "extract": {
       "title": "Extraction engine",
-      "subtitle": "Configure the method and monitor real-time asynchronous extraction.",
+      "subtitle": "Configure the smart method and monitor real-time asynchronous extraction.",
       "stageNotice": "Select a video to get started."
     },
     "gallery": {
@@ -236,7 +270,7 @@
       "heading": "Workflow",
       "step1": "1. Import a local video or record your screen",
       "step2": "2. Inspect technical metadata via FFprobe",
-      "step3": "3. Extract frames (interval, count, range, full, or manual)",
+      "step3": "3. Extract frames (Smart for AI, interval, count, range, or manual)",
       "step4": "4. Review and annotate key frames in the gallery",
       "step5": "5. Build and export the AI Context package"
     }
@@ -296,6 +330,7 @@
     "toolsReady": "FFmpeg & FFprobe ready",
     "toolsMissing": "FFmpeg/FFprobe missing",
     "toolsBrowserOnly": "Native engine inactive (browser)",
+    "analyzingStatus": "Analyzing: {{processed}}/{{total}} ({{percent}}%)",
     "extractingStatus": "Extracting: {{processed}}/{{total}} ({{percent}}%)",
     "videosCount": "{{count}} videos",
     "framesCount": "{{count}} frames",

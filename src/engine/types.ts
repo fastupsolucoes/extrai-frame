@@ -50,6 +50,12 @@ export type FrameSource =
   | "full"
   | "smart";
 
+export type ChangeReason =
+  | "initialFrame"
+  | "sceneChange"
+  | "regionChange"
+  | "structuralChange";
+
 export interface CaptureFrameRequest {
   videoId: string;
   filePath: string;
@@ -68,6 +74,8 @@ export interface CapturedFrame {
   width: number;
   height: number;
   source: FrameSource;
+  changeScore?: number;
+  changeReason?: ChangeReason;
 }
 
 export type ExtractionMethod =
@@ -78,7 +86,95 @@ export type ExtractionMethod =
   | "manual"
   | "full";
 
-export type ExtractionMode = "full" | "interval" | "count" | "range";
+export type ExtractionMode = "smart" | "interval" | "count" | "range" | "full";
+
+export type SmartProfile =
+  | "ui"
+  | "bugs"
+  | "tutorials"
+  | "general"
+  | "compact"
+  | "detailed"
+  | "custom";
+
+export interface SmartExtractionOptions {
+  profile: SmartProfile;
+  sensitivity: number;
+  similarityThreshold: number;
+  minIntervalSeconds: number;
+  maxFrames: number;
+  removeDuplicates: boolean;
+  skipDarkFrames: boolean;
+}
+
+export const SMART_PROFILE_PRESETS: Record<
+  SmartProfile,
+  SmartExtractionOptions
+> = {
+  ui: {
+    profile: "ui",
+    sensitivity: 72,
+    similarityThreshold: 92,
+    minIntervalSeconds: 0.8,
+    maxFrames: 40,
+    removeDuplicates: true,
+    skipDarkFrames: true,
+  },
+  bugs: {
+    profile: "bugs",
+    sensitivity: 85,
+    similarityThreshold: 95,
+    minIntervalSeconds: 0.4,
+    maxFrames: 60,
+    removeDuplicates: true,
+    skipDarkFrames: false,
+  },
+  tutorials: {
+    profile: "tutorials",
+    sensitivity: 65,
+    similarityThreshold: 90,
+    minIntervalSeconds: 1.2,
+    maxFrames: 45,
+    removeDuplicates: true,
+    skipDarkFrames: true,
+  },
+  general: {
+    profile: "general",
+    sensitivity: 50,
+    similarityThreshold: 85,
+    minIntervalSeconds: 1.5,
+    maxFrames: 35,
+    removeDuplicates: true,
+    skipDarkFrames: true,
+  },
+  compact: {
+    profile: "compact",
+    sensitivity: 55,
+    similarityThreshold: 88,
+    minIntervalSeconds: 2.0,
+    maxFrames: 15,
+    removeDuplicates: true,
+    skipDarkFrames: true,
+  },
+  detailed: {
+    profile: "detailed",
+    sensitivity: 80,
+    similarityThreshold: 94,
+    minIntervalSeconds: 0.5,
+    maxFrames: 80,
+    removeDuplicates: true,
+    skipDarkFrames: true,
+  },
+  custom: {
+    profile: "custom",
+    sensitivity: 70,
+    similarityThreshold: 92,
+    minIntervalSeconds: 0.8,
+    maxFrames: 40,
+    removeDuplicates: true,
+    skipDarkFrames: true,
+  },
+};
 
 export type RangeSubMode = "interval" | "count" | "full";
 
@@ -96,6 +192,7 @@ export interface ExtractionRequest {
   rangeStart: number | null;
   rangeEnd: number | null;
   rangeSubMode: RangeSubMode | null;
+  smartOptions: SmartExtractionOptions | null;
   resolution: ResolutionPreset;
   outputFormat: OutputImageFormat;
   quality: number;
@@ -113,6 +210,7 @@ export interface ExtractionEstimate {
 
 export type ExtractionPhase =
   | "preparing"
+  | "analyzing"
   | "extracting"
   | "finalizing"
   | "completed"
@@ -130,6 +228,14 @@ export interface ExtractionProgressEvent {
   estimatedRemainingMs: number | null;
 }
 
+export interface SmartExtractionStats {
+  analyzedSamples: number;
+  discardedDuplicates: number;
+  discardedDarkFrames: number;
+  selectedFrames: number;
+  reductionPercent: number;
+}
+
 export interface ExtractionResult {
   jobId: string;
   videoId: string;
@@ -138,16 +244,10 @@ export interface ExtractionResult {
   totalDiskBytes: number;
   elapsedMs: number;
   cancelled: boolean;
+  smartStats?: SmartExtractionStats;
 }
 
-export type ExtractionProfile =
-  | "ui"
-  | "bugs"
-  | "tutorials"
-  | "general"
-  | "compact"
-  | "detailed"
-  | "custom";
+export type ExtractionProfile = SmartProfile;
 
 export const SUPPORTED_VIDEO_EXTENSIONS = [
   "mp4",

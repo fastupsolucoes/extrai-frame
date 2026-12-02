@@ -8,15 +8,27 @@ import type {
   OutputImageFormat,
   RangeSubMode,
   ResolutionPreset,
+  SmartProfile,
 } from "@/engine";
 import { formatFileSize, formatTimestamp } from "@/lib/format";
 import { useSession } from "@/stores/session-context";
 
 const EXTRACTION_MODES: readonly ExtractionMode[] = [
+  "smart",
   "interval",
   "count",
   "range",
   "full",
+];
+
+const SMART_PROFILES: readonly SmartProfile[] = [
+  "ui",
+  "bugs",
+  "tutorials",
+  "general",
+  "compact",
+  "detailed",
+  "custom",
 ];
 
 const RANGE_SUB_MODES: readonly RangeSubMode[] = ["interval", "count", "full"];
@@ -46,8 +58,12 @@ export function InspectorPanel({
     estimateError,
     extractionJob,
     updateExtractionConfig,
+    applySmartProfile,
+    updateSmartOptions,
     cancelActiveExtraction,
   } = useSession();
+
+  const smart = extractionConfig.smartOptions;
 
   const showIntervalInput =
     extractionConfig.mode === "interval" ||
@@ -96,10 +112,176 @@ export function InspectorPanel({
               </option>
             ))}
           </select>
-          <p className="text-[10px] text-[var(--muted-foreground)]">
-            {t("inspector.smartStage4Hint")}
-          </p>
         </div>
+
+        {/* Smart AI Extraction Controls */}
+        {extractionConfig.mode === "smart" && (
+          <div className="flex flex-col gap-3 rounded-[5px] border border-[var(--border)] bg-[var(--background)] p-2.5">
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="inspector-smart-profile"
+                className="text-[11px] font-medium text-[var(--muted-foreground)]"
+              >
+                {t("inspector.profileLabel")}
+              </label>
+              <select
+                id="inspector-smart-profile"
+                value={smart.profile}
+                disabled={extractionJob.running}
+                onChange={(e) =>
+                  applySmartProfile(e.target.value as SmartProfile)
+                }
+                className="h-8 rounded-[4px] border border-[var(--border)] bg-[var(--surface)] px-2 text-xs text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ring)] disabled:opacity-50"
+              >
+                {SMART_PROFILES.map((prof) => (
+                  <option key={prof} value={prof}>
+                    {t(`inspector.profiles.${prof}`)}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[10px] leading-snug text-[var(--muted-foreground)]">
+                {t(`inspector.profileHints.${smart.profile}`)}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center justify-between text-[11px]">
+                <label
+                  htmlFor="inspector-sensitivity"
+                  className="font-medium text-[var(--muted-foreground)]"
+                >
+                  {t("inspector.sensitivityLabel")}
+                </label>
+                <span className="font-mono text-[var(--foreground)]">
+                  {smart.sensitivity}%
+                </span>
+              </div>
+              <input
+                id="inspector-sensitivity"
+                type="range"
+                min={10}
+                max={100}
+                disabled={extractionJob.running}
+                value={smart.sensitivity}
+                onChange={(e) =>
+                  updateSmartOptions({ sensitivity: Number(e.target.value) })
+                }
+                className="h-1.5 w-full cursor-pointer accent-[var(--primary)]"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center justify-between text-[11px]">
+                <label
+                  htmlFor="inspector-similarity"
+                  className="font-medium text-[var(--muted-foreground)]"
+                >
+                  {t("inspector.similarityLabel")}
+                </label>
+                <span className="font-mono text-[var(--foreground)]">
+                  {smart.similarityThreshold}%
+                </span>
+              </div>
+              <input
+                id="inspector-similarity"
+                type="range"
+                min={70}
+                max={99}
+                disabled={extractionJob.running}
+                value={smart.similarityThreshold}
+                onChange={(e) =>
+                  updateSmartOptions({
+                    similarityThreshold: Number(e.target.value),
+                  })
+                }
+                className="h-1.5 w-full cursor-pointer accent-[var(--primary)]"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="inspector-smart-min-interval"
+                  className="text-[11px] font-medium text-[var(--muted-foreground)]"
+                >
+                  {t("inspector.minIntervalLabel")}
+                </label>
+                <Input
+                  id="inspector-smart-min-interval"
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="60"
+                  disabled={extractionJob.running}
+                  value={smart.minIntervalSeconds}
+                  onChange={(e) => {
+                    const parsed = Number(e.target.value);
+                    if (Number.isFinite(parsed) && parsed >= 0) {
+                      updateSmartOptions({ minIntervalSeconds: parsed });
+                    }
+                  }}
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="inspector-smart-max-frames"
+                  className="text-[11px] font-medium text-[var(--muted-foreground)]"
+                >
+                  {t("inspector.maxFramesLabel")}
+                </label>
+                <Input
+                  id="inspector-smart-max-frames"
+                  type="number"
+                  min="1"
+                  max="500"
+                  disabled={extractionJob.running}
+                  value={smart.maxFrames}
+                  onChange={(e) => {
+                    const parsed = Math.floor(Number(e.target.value));
+                    if (Number.isFinite(parsed) && parsed >= 1) {
+                      updateSmartOptions({
+                        maxFrames: Math.min(500, parsed),
+                      });
+                    }
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={smart.removeDuplicates}
+                  disabled={extractionJob.running}
+                  onChange={(e) =>
+                    updateSmartOptions({ removeDuplicates: e.target.checked })
+                  }
+                  className="h-3.5 w-3.5 accent-[var(--primary)]"
+                />
+                <span>{t("inspector.removeDuplicates")}</span>
+              </label>
+
+              <label className="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={smart.skipDarkFrames}
+                  disabled={extractionJob.running}
+                  onChange={(e) =>
+                    updateSmartOptions({ skipDarkFrames: e.target.checked })
+                  }
+                  className="h-3.5 w-3.5 accent-[var(--primary)]"
+                />
+                <span>{t("inspector.skipDarkFrames")}</span>
+              </label>
+            </div>
+
+            <p className="text-[10px] text-[var(--muted-foreground)]">
+              {t("inspector.smartHeuristicNote")}
+            </p>
+          </div>
+        )}
 
         {/* Range sub-mode & range info */}
         {extractionConfig.mode === "range" && (
