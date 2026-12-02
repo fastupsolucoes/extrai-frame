@@ -144,6 +144,7 @@ pub async fn extract_frames(
             total_disk_bytes: 0,
             elapsed_ms: 0,
             cancelled: true,
+            smart_stats: None,
         }),
         Err(err) => Err(err.to_string()),
     }

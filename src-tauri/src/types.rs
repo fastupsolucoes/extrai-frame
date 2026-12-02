@@ -69,6 +69,15 @@ pub enum FrameSource {
     Smart,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum ChangeReason {
+    InitialFrame,
+    SceneChange,
+    RegionChange,
+    StructuralChange,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CaptureFrameRequest {
@@ -91,15 +100,120 @@ pub struct CapturedFrame {
     pub width: u32,
     pub height: u32,
     pub source: FrameSource,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change_score: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change_reason: Option<ChangeReason>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum ExtractionMode {
+    Smart,
     Full,
     Interval,
     Count,
     Range,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum SmartProfile {
+    Ui,
+    Bugs,
+    Tutorials,
+    General,
+    Compact,
+    Detailed,
+    Custom,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SmartExtractionOptions {
+    pub profile: SmartProfile,
+    pub sensitivity: u8,
+    pub similarity_threshold: u8,
+    pub min_interval_seconds: f64,
+    pub max_frames: u32,
+    pub remove_duplicates: bool,
+    pub skip_dark_frames: bool,
+}
+
+impl Default for SmartExtractionOptions {
+    fn default() -> Self {
+        Self::for_profile(SmartProfile::Ui)
+    }
+}
+
+impl SmartExtractionOptions {
+    pub fn for_profile(profile: SmartProfile) -> Self {
+        match profile {
+            SmartProfile::Ui => Self {
+                profile,
+                sensitivity: 72,
+                similarity_threshold: 92,
+                min_interval_seconds: 0.8,
+                max_frames: 40,
+                remove_duplicates: true,
+                skip_dark_frames: true,
+            },
+            SmartProfile::Bugs => Self {
+                profile,
+                sensitivity: 85,
+                similarity_threshold: 95,
+                min_interval_seconds: 0.4,
+                max_frames: 60,
+                remove_duplicates: true,
+                skip_dark_frames: false,
+            },
+            SmartProfile::Tutorials => Self {
+                profile,
+                sensitivity: 65,
+                similarity_threshold: 90,
+                min_interval_seconds: 1.2,
+                max_frames: 45,
+                remove_duplicates: true,
+                skip_dark_frames: true,
+            },
+            SmartProfile::General => Self {
+                profile,
+                sensitivity: 50,
+                similarity_threshold: 85,
+                min_interval_seconds: 1.5,
+                max_frames: 35,
+                remove_duplicates: true,
+                skip_dark_frames: true,
+            },
+            SmartProfile::Compact => Self {
+                profile,
+                sensitivity: 55,
+                similarity_threshold: 88,
+                min_interval_seconds: 2.0,
+                max_frames: 15,
+                remove_duplicates: true,
+                skip_dark_frames: true,
+            },
+            SmartProfile::Detailed => Self {
+                profile,
+                sensitivity: 80,
+                similarity_threshold: 94,
+                min_interval_seconds: 0.5,
+                max_frames: 80,
+                remove_duplicates: true,
+                skip_dark_frames: true,
+            },
+            SmartProfile::Custom => Self {
+                profile,
+                sensitivity: 70,
+                similarity_threshold: 92,
+                min_interval_seconds: 0.8,
+                max_frames: 40,
+                remove_duplicates: true,
+                skip_dark_frames: true,
+            },
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -160,6 +274,8 @@ pub struct ExtractionRequest {
     pub range_start: Option<f64>,
     pub range_end: Option<f64>,
     pub range_sub_mode: Option<RangeSubMode>,
+    #[serde(default)]
+    pub smart_options: Option<SmartExtractionOptions>,
     pub resolution: ResolutionPreset,
     pub output_format: OutputImageFormat,
     pub quality: u8,
@@ -181,6 +297,7 @@ pub struct ExtractionEstimate {
 #[serde(rename_all = "camelCase")]
 pub enum ExtractionPhase {
     Preparing,
+    Analyzing,
     Extracting,
     Finalizing,
     Completed,
@@ -203,6 +320,16 @@ pub struct ExtractionProgressEvent {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+pub struct SmartExtractionStats {
+    pub analyzed_samples: u32,
+    pub discarded_duplicates: u32,
+    pub discarded_dark_frames: u32,
+    pub selected_frames: u32,
+    pub reduction_percent: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct ExtractionResult {
     pub job_id: String,
     pub video_id: String,
@@ -211,4 +338,6 @@ pub struct ExtractionResult {
     pub total_disk_bytes: u64,
     pub elapsed_ms: u64,
     pub cancelled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub smart_stats: Option<SmartExtractionStats>,
 }

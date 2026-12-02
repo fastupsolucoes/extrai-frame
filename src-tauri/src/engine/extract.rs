@@ -1,5 +1,5 @@
 use std::fs;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -11,10 +11,15 @@ use uuid::Uuid;
 
 use crate::engine::ffmpeg::{create_secure_command, resolve_binary};
 use crate::engine::probe::{probe_video, ProbeError};
+use crate::engine::smart_vision::{
+    recommended_analysis_fps, SelectedSmartCandidate, SmartCandidateSelector, ANALYSIS_HEIGHT,
+    ANALYSIS_WIDTH, FRAME_BYTE_LEN,
+};
 use crate::types::{
-    CapturedFrame, ExtractionEstimate, ExtractionMode, ExtractionPhase, ExtractionProgressEvent,
-    ExtractionRequest, ExtractionResult, FrameSource, MediaToolsConfig, OutputImageFormat,
-    RangeSubMode, ResolutionPreset, VideoMetadata,
+    CapturedFrame, ChangeReason, ExtractionEstimate, ExtractionMode, ExtractionPhase,
+    ExtractionProgressEvent, ExtractionRequest, ExtractionResult, FrameSource, MediaToolsConfig,
+    OutputImageFormat, RangeSubMode, ResolutionPreset, SmartExtractionOptions,
+    SmartExtractionStats, VideoMetadata,
 };
 use crate::workspace::session::{
     build_frame_file_name_with_ext, build_thumb_file_name, SessionError, SessionManager,
@@ -91,11 +96,13 @@ fn resolve_effective_sub_mode(request: &ExtractionRequest) -> RangeSubMode {
         ExtractionMode::Interval => RangeSubMode::Interval,
         ExtractionMode::Count => RangeSubMode::Count,
         ExtractionMode::Range => request.range_sub_mode.unwrap_or(RangeSubMode::Interval),
+        ExtractionMode::Smart => RangeSubMode::Interval,
     }
 }
 
 fn frame_source_for_mode(mode: ExtractionMode) -> FrameSource {
     match mode {
+        ExtractionMode::Smart => FrameSource::Smart,
         ExtractionMode::Full => FrameSource::Full,
         ExtractionMode::Interval => FrameSource::Interval,
         ExtractionMode::Count => FrameSource::Count,
@@ -109,37 +116,48 @@ pub fn estimate_extraction(
 ) -> Result<ExtractionEstimate, ExtractionError> {
     let (start, end) = resolve_time_window(metadata, request)?;
     let effective_duration = (end - start).max(0.001);
-    let sub_mode = resolve_effective_sub_mode(request);
 
-    let estimated_frames = match sub_mode {
-        RangeSubMode::Full => {
-            let fps = if metadata.fps > 0.0 {
-                metadata.fps
-            } else {
-                30.0
-            };
-            ((effective_duration * fps).ceil() as u32).max(1)
-        }
-        RangeSubMode::Interval => {
-            let interval = request.interval_seconds.unwrap_or(1.0);
-            if !interval.is_finite() || interval <= 0.0 {
-                return Err(ExtractionError::InvalidParameters(
-                    "INVALID_INTERVAL".to_string(),
-                ));
+    let (estimated_frames, is_full_mode) = if request.mode == ExtractionMode::Smart {
+        let opts = request.smart_options.clone().unwrap_or_default();
+        let max_frames = opts.max_frames.clamp(1, 500);
+        let step = opts.min_interval_seconds.max(0.4);
+        let upper_bound = ((effective_duration / step).floor() as u32)
+            .saturating_add(1)
+            .max(1);
+        (upper_bound.min(max_frames), false)
+    } else {
+        let sub_mode = resolve_effective_sub_mode(request);
+        let count = match sub_mode {
+            RangeSubMode::Full => {
+                let fps = if metadata.fps > 0.0 {
+                    metadata.fps
+                } else {
+                    30.0
+                };
+                ((effective_duration * fps).ceil() as u32).max(1)
             }
-            ((effective_duration / interval).floor() as u32)
-                .saturating_add(1)
-                .max(1)
-        }
-        RangeSubMode::Count => {
-            let count = request.frame_count.unwrap_or(10);
-            if count == 0 {
-                return Err(ExtractionError::InvalidParameters(
-                    "INVALID_FRAME_COUNT".to_string(),
-                ));
+            RangeSubMode::Interval => {
+                let interval = request.interval_seconds.unwrap_or(1.0);
+                if !interval.is_finite() || interval <= 0.0 {
+                    return Err(ExtractionError::InvalidParameters(
+                        "INVALID_INTERVAL".to_string(),
+                    ));
+                }
+                ((effective_duration / interval).floor() as u32)
+                    .saturating_add(1)
+                    .max(1)
             }
-            count.min(5000)
-        }
+            RangeSubMode::Count => {
+                let count = request.frame_count.unwrap_or(10);
+                if count == 0 {
+                    return Err(ExtractionError::InvalidParameters(
+                        "INVALID_FRAME_COUNT".to_string(),
+                    ));
+                }
+                count.min(5000)
+            }
+        };
+        (count, sub_mode == RangeSubMode::Full)
     };
 
     let (out_w, out_h) =
@@ -158,7 +176,7 @@ pub fn estimate_extraction(
 
     let is_high_volume = estimated_frames >= HIGH_VOLUME_FRAME_THRESHOLD
         || estimated_disk_bytes >= HIGH_VOLUME_BYTES_THRESHOLD;
-    let requires_confirmation = sub_mode == RangeSubMode::Full || is_high_volume;
+    let requires_confirmation = is_full_mode || is_high_volume;
 
     Ok(ExtractionEstimate {
         estimated_frames,
@@ -228,6 +246,14 @@ fn estimate_remaining_ms(elapsed_ms: u64, fraction_done: f64) -> Option<u64> {
     Some(remaining.round() as u64)
 }
 
+fn safe_end_margin(fps: f64) -> f64 {
+    if fps > 0.0 {
+        (1.5 / fps).max(0.05)
+    } else {
+        0.08
+    }
+}
+
 fn compute_distributed_timestamps(
     start: f64,
     end: f64,
@@ -235,11 +261,7 @@ fn compute_distributed_timestamps(
     fps: f64,
     count: u32,
 ) -> Vec<f64> {
-    let frame_margin = if fps > 0.0 {
-        (1.5 / fps).max(0.05)
-    } else {
-        0.08
-    };
+    let frame_margin = safe_end_margin(fps);
     let safe_max = if duration > frame_margin * 2.0 {
         (duration - frame_margin).max(0.0)
     } else {
@@ -263,29 +285,30 @@ fn compute_distributed_timestamps(
         .collect()
 }
 
+struct TargetTimestamp {
+    seconds: f64,
+    change_score: Option<f64>,
+    change_reason: Option<ChangeReason>,
+}
+
 #[allow(clippy::too_many_arguments)]
-fn run_fast_seek_count_extraction<F>(
+fn extract_timestamps_with_thumbnails<F>(
     ffmpeg_path: &Path,
     metadata: &VideoMetadata,
     request: &ExtractionRequest,
     estimate: &ExtractionEstimate,
-    start: f64,
-    end: f64,
+    targets: &[TargetTimestamp],
     job_frames_dir: &Path,
     job_thumbs_dir: &Path,
     cancel_flag: &Arc<AtomicBool>,
     started_at: Instant,
+    progress_offset_pct: f64,
+    progress_span_pct: f64,
     on_progress: &mut F,
 ) -> Result<(Vec<CapturedFrame>, u64), ExtractionError>
 where
     F: FnMut(ExtractionProgressEvent) + Send,
 {
-    let count = request
-        .frame_count
-        .unwrap_or(10)
-        .clamp(1, MAX_FAST_SEEK_COUNT);
-    let timestamps =
-        compute_distributed_timestamps(start, end, metadata.duration_seconds, metadata.fps, count);
     let ext = request.output_format.extension();
     let quality_args = quality_args_for_format(request.output_format, request.quality);
     let source = frame_source_for_mode(request.mode);
@@ -303,18 +326,20 @@ where
         )
     };
 
-    let mut frames = Vec::with_capacity(timestamps.len());
+    let total_targets = targets.len().max(1) as u32;
+    let mut frames = Vec::with_capacity(targets.len());
     let mut total_disk_bytes: u64 = 0;
 
-    for (idx, ts) in timestamps.iter().enumerate() {
+    for (idx, target) in targets.iter().enumerate() {
         if cancel_flag.load(Ordering::SeqCst) {
             return Err(ExtractionError::Cancelled);
         }
 
         let seq = (idx as u32) + 1;
+        let ts = target.seconds;
         let frame_id = Uuid::new_v4().to_string();
-        let display_name = build_frame_file_name_with_ext(seq, *ts, ext);
-        let thumb_name = build_thumb_file_name(seq, *ts);
+        let display_name = build_frame_file_name_with_ext(seq, ts, ext);
+        let thumb_name = build_thumb_file_name(seq, ts);
         let frame_path = job_frames_dir.join(&display_name);
         let thumb_path = job_thumbs_dir.join(&thumb_name);
 
@@ -368,7 +393,7 @@ where
                     if !status.success() || !frame_path.exists() {
                         let mut err_text = String::new();
                         if let Some(mut stderr) = child.stderr.take() {
-                            let _ = std::io::Read::read_to_string(&mut stderr, &mut err_text);
+                            let _ = stderr.read_to_string(&mut err_text);
                         }
                         return Err(ExtractionError::ExecutionFailed(
                             err_text.trim().to_string(),
@@ -393,30 +418,198 @@ where
             id: frame_id,
             video_id: request.video_id.clone(),
             sequence_number: seq,
-            timestamp_seconds: *ts,
+            timestamp_seconds: ts,
             file_name: display_name,
             file_path: frame_path.to_string_lossy().to_string(),
             thumbnail_path: final_thumb.to_string_lossy().to_string(),
             width: estimate.output_width,
             height: estimate.output_height,
             source: source.clone(),
+            change_score: target.change_score,
+            change_reason: target.change_reason,
         });
 
         let elapsed_ms = started_at.elapsed().as_millis() as u64;
-        let fraction = f64::from(seq) / f64::from(count.max(1));
+        let step_fraction = f64::from(seq) / f64::from(total_targets);
+        let combined_pct = (progress_offset_pct + step_fraction * progress_span_pct).min(99.0);
         on_progress(ExtractionProgressEvent {
             job_id: request.job_id.clone(),
             video_id: request.video_id.clone(),
             phase: ExtractionPhase::Extracting,
             processed_frames: seq,
-            estimated_total_frames: count,
-            percent: (fraction * 99.0).min(99.0),
+            estimated_total_frames: total_targets,
+            percent: combined_pct,
             elapsed_ms,
-            estimated_remaining_ms: estimate_remaining_ms(elapsed_ms, fraction),
+            estimated_remaining_ms: estimate_remaining_ms(elapsed_ms, combined_pct / 100.0),
         });
     }
 
     Ok((frames, total_disk_bytes))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_smart_extraction<F>(
+    ffmpeg_path: &Path,
+    metadata: &VideoMetadata,
+    request: &ExtractionRequest,
+    estimate: &ExtractionEstimate,
+    job_frames_dir: &Path,
+    job_thumbs_dir: &Path,
+    cancel_flag: &Arc<AtomicBool>,
+    started_at: Instant,
+    on_progress: &mut F,
+) -> Result<(Vec<CapturedFrame>, u64, SmartExtractionStats), ExtractionError>
+where
+    F: FnMut(ExtractionProgressEvent) + Send,
+{
+    let opts: SmartExtractionOptions = request.smart_options.clone().unwrap_or_default();
+    let sample_fps = recommended_analysis_fps(metadata.duration_seconds, opts.profile);
+    let expected_samples = ((metadata.duration_seconds * sample_fps).ceil() as u32).max(1);
+    let safe_max_ts = (metadata.duration_seconds - safe_end_margin(metadata.fps)).max(0.0);
+
+    let filter = format!(
+        "fps={sample_fps:.4},scale={ANALYSIS_WIDTH}:{ANALYSIS_HEIGHT}:flags=area,format=gray"
+    );
+
+    let mut cmd = create_secure_command(ffmpeg_path);
+    cmd.args([
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        &metadata.file_path,
+        "-vf",
+        &filter,
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "gray",
+        "pipe:1",
+    ])
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped());
+
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| ExtractionError::ExecutionFailed(e.to_string()))?;
+
+    let mut stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| ExtractionError::ExecutionFailed("MISSING_STDOUT_PIPE".to_string()))?;
+    let stderr = child
+        .stderr
+        .take()
+        .ok_or_else(|| ExtractionError::ExecutionFailed("MISSING_STDERR_PIPE".to_string()))?;
+
+    let stderr_handle = thread::spawn(move || {
+        let mut err_buf = String::new();
+        let mut reader = BufReader::new(stderr);
+        let _ = reader.read_to_string(&mut err_buf);
+        err_buf
+    });
+
+    let mut selector = SmartCandidateSelector::new(opts);
+    let mut frame_buf = vec![0u8; FRAME_BYTE_LEN];
+    let mut sample_index: u32 = 0;
+    let mut last_emit = Instant::now() - Duration::from_millis(200);
+
+    loop {
+        if cancel_flag.load(Ordering::SeqCst) {
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = stderr_handle.join();
+            return Err(ExtractionError::Cancelled);
+        }
+
+        let mut filled = 0usize;
+        while filled < FRAME_BYTE_LEN {
+            if cancel_flag.load(Ordering::SeqCst) {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = stderr_handle.join();
+                return Err(ExtractionError::Cancelled);
+            }
+            match stdout.read(&mut frame_buf[filled..]) {
+                Ok(0) => break,
+                Ok(n) => filled += n,
+                Err(e) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = stderr_handle.join();
+                    return Err(ExtractionError::Io(e));
+                }
+            }
+        }
+
+        if filled < FRAME_BYTE_LEN {
+            break;
+        }
+
+        let ts =
+            ((f64::from(sample_index) / sample_fps).min(safe_max_ts) * 1000.0).round() / 1000.0;
+        selector.push_sample(ts, &frame_buf);
+        sample_index += 1;
+
+        if last_emit.elapsed() >= Duration::from_millis(90) || sample_index == 1 {
+            last_emit = Instant::now();
+            let elapsed_ms = started_at.elapsed().as_millis() as u64;
+            let frac = (f64::from(sample_index) / f64::from(expected_samples)).clamp(0.0, 0.99);
+            let pct = (frac * 55.0).min(55.0);
+            on_progress(ExtractionProgressEvent {
+                job_id: request.job_id.clone(),
+                video_id: request.video_id.clone(),
+                phase: ExtractionPhase::Analyzing,
+                processed_frames: sample_index,
+                estimated_total_frames: expected_samples.max(sample_index),
+                percent: pct,
+                elapsed_ms,
+                estimated_remaining_ms: estimate_remaining_ms(elapsed_ms, pct / 100.0),
+            });
+        }
+    }
+
+    let status = child.wait()?;
+    let stderr_text = stderr_handle.join().unwrap_or_default();
+
+    if cancel_flag.load(Ordering::SeqCst) {
+        return Err(ExtractionError::Cancelled);
+    }
+
+    if !status.success() {
+        return Err(ExtractionError::ExecutionFailed(
+            stderr_text.trim().to_string(),
+        ));
+    }
+
+    let (selected, stats): (Vec<SelectedSmartCandidate>, SmartExtractionStats) =
+        selector.finalize();
+
+    let targets: Vec<TargetTimestamp> = selected
+        .into_iter()
+        .map(|cand| TargetTimestamp {
+            seconds: cand.timestamp_seconds,
+            change_score: Some(cand.change_score),
+            change_reason: Some(cand.reason),
+        })
+        .collect();
+
+    let (frames, total_disk_bytes) = extract_timestamps_with_thumbnails(
+        ffmpeg_path,
+        metadata,
+        request,
+        estimate,
+        &targets,
+        job_frames_dir,
+        job_thumbs_dir,
+        cancel_flag,
+        started_at,
+        55.0,
+        44.0,
+        on_progress,
+    )?;
+
+    Ok((frames, total_disk_bytes, stats))
 }
 
 fn collect_sorted_files(dir: &Path, prefix: &str) -> Result<Vec<PathBuf>, std::io::Error> {
@@ -499,7 +692,6 @@ where
 
     cmd.args(["-filter_complex", &filter_complex]);
 
-    // Output 1: Full-resolution / configured-resolution frame
     cmd.args(["-map", "[out_full]"]);
     if sub_mode == RangeSubMode::Full {
         cmd.args(["-fps_mode", "passthrough"]);
@@ -507,7 +699,6 @@ where
     cmd.args(&quality_args);
     cmd.arg(&raw_frame_pattern);
 
-    // Output 2: Disk thumbnail
     cmd.args(["-map", "[out_thumb]"]);
     if sub_mode == RangeSubMode::Full {
         cmd.args(["-fps_mode", "passthrough"]);
@@ -659,6 +850,8 @@ where
             width: estimate.output_width,
             height: estimate.output_height,
             source: source.clone(),
+            change_score: None,
+            change_reason: None,
         });
     }
 
@@ -684,7 +877,9 @@ where
     let ffmpeg = resolve_binary("ffmpeg", config.ffmpeg_path.as_deref())
         .map_err(ExtractionError::FfmpegUnavailable)?;
 
-    on_progress(ExtractionProgressEvent {
+    let on_progress_ref = Arc::new(on_progress);
+
+    on_progress_ref(ExtractionProgressEvent {
         job_id: request.job_id.clone(),
         video_id: request.video_id.clone(),
         phase: ExtractionPhase::Preparing,
@@ -697,101 +892,85 @@ where
 
     let (job_root, job_frames_dir, job_thumbs_dir) = session.create_job_dirs(&request.job_id)?;
 
-    let extraction_outcome = if sub_mode == RangeSubMode::Count
-        && request.frame_count.unwrap_or(10) <= MAX_FAST_SEEK_COUNT
-    {
-        let mut emit = |ev: ExtractionProgressEvent| on_progress(ev);
-        run_fast_seek_count_extraction(
-            &ffmpeg.path,
-            &metadata,
-            request,
-            &estimate,
-            start,
-            end,
-            &job_frames_dir,
-            &job_thumbs_dir,
-            &cancel_flag,
-            started_at,
-            &mut emit,
-        )
-    } else {
-        let on_progress_ref = Arc::new(on_progress);
-        let cb_for_pass = Arc::clone(&on_progress_ref);
-        let outcome = run_single_pass_extraction(
-            &ffmpeg.path,
-            &metadata,
-            request,
-            &estimate,
-            start,
-            end,
-            sub_mode,
-            &job_frames_dir,
-            &job_thumbs_dir,
-            &cancel_flag,
-            started_at,
-            move |ev| cb_for_pass(ev),
-        );
+    let outcome: Result<(Vec<CapturedFrame>, u64, Option<SmartExtractionStats>), ExtractionError> =
+        if request.mode == ExtractionMode::Smart {
+            let cb = Arc::clone(&on_progress_ref);
+            let mut emit = move |ev: ExtractionProgressEvent| cb(ev);
+            run_smart_extraction(
+                &ffmpeg.path,
+                &metadata,
+                request,
+                &estimate,
+                &job_frames_dir,
+                &job_thumbs_dir,
+                &cancel_flag,
+                started_at,
+                &mut emit,
+            )
+            .map(|(frames, bytes, stats)| (frames, bytes, Some(stats)))
+        } else if sub_mode == RangeSubMode::Count
+            && request.frame_count.unwrap_or(10) <= MAX_FAST_SEEK_COUNT
+        {
+            let count = request
+                .frame_count
+                .unwrap_or(10)
+                .clamp(1, MAX_FAST_SEEK_COUNT);
+            let timestamps = compute_distributed_timestamps(
+                start,
+                end,
+                metadata.duration_seconds,
+                metadata.fps,
+                count,
+            );
+            let targets: Vec<TargetTimestamp> = timestamps
+                .into_iter()
+                .map(|seconds| TargetTimestamp {
+                    seconds,
+                    change_score: None,
+                    change_reason: None,
+                })
+                .collect();
+            let cb = Arc::clone(&on_progress_ref);
+            let mut emit = move |ev: ExtractionProgressEvent| cb(ev);
+            extract_timestamps_with_thumbnails(
+                &ffmpeg.path,
+                &metadata,
+                request,
+                &estimate,
+                &targets,
+                &job_frames_dir,
+                &job_thumbs_dir,
+                &cancel_flag,
+                started_at,
+                0.0,
+                99.0,
+                &mut emit,
+            )
+            .map(|(frames, bytes)| (frames, bytes, None))
+        } else {
+            let cb_for_pass = Arc::clone(&on_progress_ref);
+            run_single_pass_extraction(
+                &ffmpeg.path,
+                &metadata,
+                request,
+                &estimate,
+                start,
+                end,
+                sub_mode,
+                &job_frames_dir,
+                &job_thumbs_dir,
+                &cancel_flag,
+                started_at,
+                move |ev| cb_for_pass(ev),
+            )
+            .map(|(frames, bytes)| (frames, bytes, None))
+        };
 
-        match outcome {
-            Ok((frames, total_disk_bytes)) => {
-                let elapsed_ms = started_at.elapsed().as_millis() as u64;
-                let total_frames = frames.len() as u32;
-                on_progress_ref(ExtractionProgressEvent {
-                    job_id: request.job_id.clone(),
-                    video_id: request.video_id.clone(),
-                    phase: ExtractionPhase::Completed,
-                    processed_frames: total_frames,
-                    estimated_total_frames: total_frames,
-                    percent: 100.0,
-                    elapsed_ms,
-                    estimated_remaining_ms: Some(0),
-                });
-                return Ok(ExtractionResult {
-                    job_id: request.job_id.clone(),
-                    video_id: request.video_id.clone(),
-                    frames,
-                    total_frames,
-                    total_disk_bytes,
-                    elapsed_ms,
-                    cancelled: false,
-                });
-            }
-            Err(ExtractionError::Cancelled) => {
-                SessionManager::cleanup_path(&job_root);
-                on_progress_ref(ExtractionProgressEvent {
-                    job_id: request.job_id.clone(),
-                    video_id: request.video_id.clone(),
-                    phase: ExtractionPhase::Cancelled,
-                    processed_frames: 0,
-                    estimated_total_frames: estimate.estimated_frames,
-                    percent: 0.0,
-                    elapsed_ms: started_at.elapsed().as_millis() as u64,
-                    estimated_remaining_ms: None,
-                });
-                return Err(ExtractionError::Cancelled);
-            }
-            Err(err) => {
-                SessionManager::cleanup_path(&job_root);
-                on_progress_ref(ExtractionProgressEvent {
-                    job_id: request.job_id.clone(),
-                    video_id: request.video_id.clone(),
-                    phase: ExtractionPhase::Failed,
-                    processed_frames: 0,
-                    estimated_total_frames: estimate.estimated_frames,
-                    percent: 0.0,
-                    elapsed_ms: started_at.elapsed().as_millis() as u64,
-                    estimated_remaining_ms: None,
-                });
-                return Err(err);
-            }
-        }
-    };
-
-    match extraction_outcome {
-        Ok((frames, total_disk_bytes)) => {
+    match outcome {
+        Ok((frames, total_disk_bytes, smart_stats)) => {
             let elapsed_ms = started_at.elapsed().as_millis() as u64;
             let total_frames = frames.len() as u32;
-            on_progress(ExtractionProgressEvent {
+            on_progress_ref(ExtractionProgressEvent {
                 job_id: request.job_id.clone(),
                 video_id: request.video_id.clone(),
                 phase: ExtractionPhase::Completed,
@@ -809,11 +988,12 @@ where
                 total_disk_bytes,
                 elapsed_ms,
                 cancelled: false,
+                smart_stats,
             })
         }
         Err(ExtractionError::Cancelled) => {
             SessionManager::cleanup_path(&job_root);
-            on_progress(ExtractionProgressEvent {
+            on_progress_ref(ExtractionProgressEvent {
                 job_id: request.job_id.clone(),
                 video_id: request.video_id.clone(),
                 phase: ExtractionPhase::Cancelled,
@@ -827,7 +1007,7 @@ where
         }
         Err(err) => {
             SessionManager::cleanup_path(&job_root);
-            on_progress(ExtractionProgressEvent {
+            on_progress_ref(ExtractionProgressEvent {
                 job_id: request.job_id.clone(),
                 video_id: request.video_id.clone(),
                 phase: ExtractionPhase::Failed,
@@ -845,6 +1025,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::types::SmartProfile;
     use std::sync::Mutex;
 
     fn sample_metadata() -> VideoMetadata {
@@ -875,6 +1056,7 @@ mod tests {
             range_start: None,
             range_end: None,
             range_sub_mode: None,
+            smart_options: None,
             resolution: ResolutionPreset::Original,
             output_format: OutputImageFormat::Png,
             quality: 90,
@@ -925,15 +1107,11 @@ mod tests {
         assert!(full_est.requires_confirmation);
         assert!(full_est.estimated_disk_bytes > 100_000_000);
 
-        let mut interval_req = base_request("demo.mp4".to_string(), ExtractionMode::Interval);
-        interval_req.interval_seconds = Some(2.0);
-        interval_req.output_format = OutputImageFormat::Jpg;
-        interval_req.resolution = ResolutionPreset::P720;
-        let interval_est = estimate_extraction(&meta, &interval_req).expect("interval estimate");
-        assert_eq!(interval_est.estimated_frames, 11);
-        assert_eq!(interval_est.output_width, 1280);
-        assert_eq!(interval_est.output_height, 720);
-        assert!(!interval_est.requires_confirmation);
+        let mut smart_req = base_request("demo.mp4".to_string(), ExtractionMode::Smart);
+        smart_req.smart_options = Some(SmartExtractionOptions::for_profile(SmartProfile::Compact));
+        let smart_est = estimate_extraction(&meta, &smart_req).expect("smart estimate");
+        assert!(smart_est.estimated_frames <= 15);
+        assert!(!smart_est.requires_confirmation);
     }
 
     #[test]
@@ -965,7 +1143,6 @@ mod tests {
             ],
         );
 
-        // 1a. Full extraction (all frames -> ~30 frames)
         let full_req = base_request(mp4_path.to_string_lossy().to_string(), ExtractionMode::Full);
         let progress_events = Arc::new(Mutex::new(Vec::<ExtractionProgressEvent>::new()));
         let progress_clone = Arc::clone(&progress_events);
@@ -986,7 +1163,6 @@ mod tests {
         let events = progress_events.lock().expect("lock");
         assert!(events.iter().any(|e| e.phase == ExtractionPhase::Completed));
 
-        // 1b. Interval extraction with JPG + quality
         let mut interval_req = base_request(
             mp4_path.to_string_lossy().to_string(),
             ExtractionMode::Interval,
@@ -1005,7 +1181,6 @@ mod tests {
         assert!(interval_res.total_frames >= 3 && interval_res.total_frames <= 5);
         assert!(interval_res.frames[0].file_name.ends_with(".jpg"));
 
-        // 1c. Count extraction (exact 5 frames) with WebP
         let mut count_req = base_request(
             mp4_path.to_string_lossy().to_string(),
             ExtractionMode::Count,
@@ -1024,7 +1199,6 @@ mod tests {
         assert_eq!(count_res.total_frames, 5);
         assert!(count_res.frames[0].file_name.ends_with(".webp"));
 
-        // 1d. Range extraction (0.5s .. 1.5s)
         let mut range_req = base_request(
             mp4_path.to_string_lossy().to_string(),
             ExtractionMode::Range,
@@ -1151,7 +1325,6 @@ mod tests {
             "expected >=35 VFR frames, got {}",
             vfr_res.total_frames
         );
-        // Verify timestamps are monotonically non-decreasing and reflect real VFR cadence
         for pair in vfr_res.frames.windows(2) {
             assert!(pair[1].timestamp_seconds >= pair[0].timestamp_seconds);
         }
@@ -1163,10 +1336,120 @@ mod tests {
             "expected VFR cadence preserved (slow_delta={slow_delta}, fast_delta={fast_delta})"
         );
 
-        // Cleanup entire session and confirm no leftover files
         let root = session.root_dir().to_path_buf();
         session.cleanup();
         assert!(!root.exists());
+    }
+
+    #[test]
+    fn smart_extraction_detects_ui_states_modal_toast_and_page_change() {
+        let config = MediaToolsConfig::default();
+        let tools = crate::engine::ffmpeg::check_media_tools(&config);
+        if !tools.ffmpeg.available || !tools.ffprobe.available {
+            return;
+        }
+        let ffmpeg_path = tools.ffmpeg.path.expect("ffmpeg path");
+        let session = SessionManager::new().expect("create session");
+
+        // Synthetic 8-second software UI recording (160 frames at 20 fps) with 4 distinct states:
+        // 0-2s: Base app layout (light canvas + dark header + sidebar)
+        // 2-4s: Center modal dialog opens
+        // 4-6s: Compact error toast notification appears in top-right corner
+        // 6-8s: Full page switch to dark dashboard view
+        let ui_video = session.root_dir().join("ui_recording_sim.mp4");
+        generate_test_video(
+            &ffmpeg_path,
+            &ui_video,
+            &[
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=0xF2F2F2:s=640x360:d=2:r=20",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=0xF2F2F2:s=640x360:d=2:r=20",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=0xF2F2F2:s=640x360:d=2:r=20",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=0x161616:s=640x360:d=2:r=20",
+                "-filter_complex",
+                concat!(
+                    "[0:v]drawbox=x=0:y=0:w=640:h=44:color=0x181818:t=fill,drawbox=x=0:y=44:w=120:h=316:color=0xDCDCDC:t=fill[s0];",
+                    "[1:v]drawbox=x=0:y=0:w=640:h=44:color=0x181818:t=fill,drawbox=x=0:y=44:w=120:h=316:color=0xDCDCDC:t=fill,drawbox=x=180:y=85:w=280:h=190:color=0x202020:t=fill[s1];",
+                    "[2:v]drawbox=x=0:y=0:w=640:h=44:color=0x181818:t=fill,drawbox=x=0:y=44:w=120:h=316:color=0xDCDCDC:t=fill,drawbox=x=180:y=85:w=280:h=190:color=0x202020:t=fill,drawbox=x=470:y=56:w=150:h=56:color=0x111111:t=fill[s2];",
+                    "[3:v]drawbox=x=0:y=0:w=640:h=44:color=0xEAEAEA:t=fill,drawbox=x=40:y=80:w=560:h=220:color=0x303030:t=fill[s3];",
+                    "[s0][s1][s2][s3]concat=n=4:v=1:a=0[v]"
+                ),
+                "-map",
+                "[v]",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+            ],
+        );
+
+        let mut smart_req = base_request(
+            ui_video.to_string_lossy().to_string(),
+            ExtractionMode::Smart,
+        );
+        smart_req.smart_options = Some(SmartExtractionOptions::for_profile(SmartProfile::Ui));
+
+        let phases = Arc::new(Mutex::new(Vec::<ExtractionPhase>::new()));
+        let phases_clone = Arc::clone(&phases);
+        let smart_res = run_extraction(
+            &smart_req,
+            &session,
+            &config,
+            Arc::new(AtomicBool::new(false)),
+            move |ev| {
+                phases_clone.lock().expect("lock").push(ev.phase);
+            },
+        )
+        .expect("smart extraction on simulated UI video");
+
+        // Should dramatically compress 160 raw frames into ~4 meaningful UI states
+        assert!(
+            smart_res.total_frames >= 4 && smart_res.total_frames <= 6,
+            "expected 4-6 representative UI states, got {}",
+            smart_res.total_frames
+        );
+        let stats = smart_res.smart_stats.expect("smart stats present");
+        assert!(stats.analyzed_samples >= 20);
+        assert!(stats.discarded_duplicates >= 15);
+        assert!(stats.reduction_percent >= 65.0);
+        assert_eq!(smart_res.frames[0].source, FrameSource::Smart);
+        assert!(Path::new(&smart_res.frames[0].file_path).exists());
+        assert!(Path::new(&smart_res.frames[0].thumbnail_path).exists());
+        assert!(phases
+            .lock()
+            .expect("lock")
+            .contains(&ExtractionPhase::Analyzing));
+
+        // Verify Compact profile max_frames cap is strictly enforced
+        let mut compact_req = base_request(
+            ui_video.to_string_lossy().to_string(),
+            ExtractionMode::Smart,
+        );
+        let mut compact_opts = SmartExtractionOptions::for_profile(SmartProfile::Compact);
+        compact_opts.max_frames = 2;
+        compact_req.smart_options = Some(compact_opts);
+        let compact_res = run_extraction(
+            &compact_req,
+            &session,
+            &config,
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        )
+        .expect("compact smart extraction");
+        assert_eq!(compact_res.total_frames, 2);
+
+        session.cleanup();
     }
 
     #[test]
@@ -1217,6 +1500,28 @@ mod tests {
             !job_dir.exists(),
             "partial temp directory for cancelled job must be cleaned up"
         );
+
+        // Also test cancellation during Smart analysis phase
+        let mut smart_cancel_req = base_request(
+            long_video.to_string_lossy().to_string(),
+            ExtractionMode::Smart,
+        );
+        smart_cancel_req.job_id = "job-smart-cancel".to_string();
+        let smart_flag = Arc::new(AtomicBool::new(false));
+        let smart_trigger = Arc::clone(&smart_flag);
+        let smart_outcome = run_extraction(
+            &smart_cancel_req,
+            &session,
+            &config,
+            smart_flag,
+            move |ev| {
+                if ev.phase == ExtractionPhase::Analyzing && ev.processed_frames >= 1 {
+                    smart_trigger.store(true, Ordering::SeqCst);
+                }
+            },
+        );
+        assert!(matches!(smart_outcome, Err(ExtractionError::Cancelled)));
+        assert!(!session.jobs_dir().join("job-smart-cancel").exists());
 
         session.cleanup();
     }

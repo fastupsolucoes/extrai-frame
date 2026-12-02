@@ -120,6 +120,8 @@ pub fn capture_manual_frame(
         width: metadata.width,
         height: metadata.height,
         source: FrameSource::Manual,
+        change_score: None,
+        change_reason: None,
     })
 }
 
